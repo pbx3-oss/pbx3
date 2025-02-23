@@ -15,7 +15,7 @@
 // +-----------------------------------------------------------------------+
 //
 //
-// N.B. Run this from the generator directory
+
 // This will patch the existing extensions and replace pickup and callgroup with their named equivalents
 // Probs take a backup before you begin, huh?
 //
