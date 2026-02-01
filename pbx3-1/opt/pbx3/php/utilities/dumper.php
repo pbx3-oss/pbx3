@@ -24,6 +24,8 @@
 
  require_once __DIR__ . "/../config.php";
 
+ require_once HELPER;
+
  /**
  *  Set the prefix to create test output.  Default setting is "/last_"
  */
@@ -200,6 +202,14 @@ $tablesdirectory=DBTABLEDUMPS . $prefix .'tabledumps';
 						}					
 					}
 				} 
+// Deal with shortuids - allocate a shortuid to any table with a shortuid column (unless its an autoincrement ID or it already has a shortuid)
+				if ($col['name'] == 'shortuid') {
+// Check format - we don't want to overwrite a previously issued shortuid
+						if (!preg_match("/^[a-zA-Z0-9]{8}$/",$row[$col['name']])) {
+// set the shortuid
+							$row[$col['name']] = trim(helper::generate());	
+						}					
+				} 
 				$myData = $row[$col['name']];
 				$myCol = $col['name'];
 				if 	( find_col($myCol,$tabname,$drops))	{				
@@ -251,4 +261,4 @@ $tablesdirectory=DBTABLEDUMPS . $prefix .'tabledumps';
 	`dos2unix $cfgfilename >/dev/null 2>&1`;
 	`dos2unix $datafilename >/dev/null 2>&1`;
 
-	
+
