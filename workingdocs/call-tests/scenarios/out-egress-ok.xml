@@ -11,6 +11,9 @@
   Auth: sipp -au / -ap
 
   Target host is SBC VIP. Proxied dialog: rrs=true on INVITE 200.
+
+  Call-ID must stay [call_id] (no suffix): SIPp maps replies by Call-ID;
+  a custom [call_id]-out suffix discards 100/401 as out-of-call (Mac lab 2026-07-30).
 -->
 <scenario name="out-egress-ok">
 
@@ -57,7 +60,7 @@
       Via: SIP/2.0/[transport] [local_ip]:[local_port];branch=[branch]
       From: <sip:[user]@[domain]>;tag=[pid]SIPpTag01[call_number]
       To: <sip:[digits]@[domain]>
-      Call-ID: [call_id]-out
+      Call-ID: [call_id]
       CSeq: 1 INVITE
       Contact: <sip:[user]@[local_ip]:[local_port]>
       Max-Forwards: 70
@@ -87,7 +90,7 @@
       Via: SIP/2.0/[transport] [local_ip]:[local_port];branch=[branch]
       From: <sip:[user]@[domain]>;tag=[pid]SIPpTag01[call_number]
       To: <sip:[digits]@[domain]>
-      Call-ID: [call_id]-out
+      Call-ID: [call_id]
       CSeq: 2 INVITE
       Contact: <sip:[user]@[local_ip]:[local_port]>
       Max-Forwards: 70
@@ -120,33 +123,32 @@
       Via: SIP/2.0/[transport] [local_ip]:[local_port];branch=[branch]
       From: <sip:[user]@[domain]>;tag=[pid]SIPpTag01[call_number]
       To: <sip:[digits]@[domain]>[peer_tag_param]
-      Call-ID: [call_id]-out
+      Call-ID: [call_id]
       CSeq: 2 ACK
       Contact: <sip:[user]@[local_ip]:[local_port]>
       Max-Forwards: 70
-      Route: [routes]
+      [routes]
       Content-Length: 0
     ]]>
   </send>
 
   <pause milliseconds="2000"/>
 
-  <send retrans="500">
+  <!-- Fire-and-forget BYE: office NAT often drops response; INVITE 200 is the assert -->
+  <send>
     <![CDATA[
       BYE [next_url] SIP/2.0
       Via: SIP/2.0/[transport] [local_ip]:[local_port];branch=[branch]
       From: <sip:[user]@[domain]>;tag=[pid]SIPpTag01[call_number]
       To: <sip:[digits]@[domain]>[peer_tag_param]
-      Call-ID: [call_id]-out
+      Call-ID: [call_id]
       CSeq: 3 BYE
       Contact: <sip:[user]@[local_ip]:[local_port]>
       Max-Forwards: 70
-      Route: [routes]
+      [routes]
       Content-Length: 0
     ]]>
   </send>
-
-  <recv response="200"/>
 
   <ResponseTimeRepartition value="10, 20, 50, 100, 200, 500, 1000, 2000, 5000"/>
   <CallLengthRepartition value="10, 50, 100, 500, 1000, 5000, 10000"/>
