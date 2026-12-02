@@ -1,6 +1,6 @@
 # PBX3 ToDo list
 
-**Last updated:** 2026-11-19 (singleton WebRTC ICE audio proof — #0u)
+**Last updated:** 2026-12-01 (SBC phone AoR posture parked — stay tenant domain + provision on move)
 **Branch:** Product **`main`** (feature branch + PR only). Private session state: **`~/GiT/pbx3-ops`**. Cloud SPA: **https://app.pbx3.com** (prefer Pages over Vite for multi-PBX hop).  
 
 ### Suggested “what next?” order
@@ -14,7 +14,7 @@
 0u. **Singleton WebRTC — ICE host-map audio proof** — test **as shipped** on **`.148`**: `icesupport` + `[ice_host_candidates]`, **no** `stunaddr` change. **Decision:** green two-way audio → **keep** (do not reinvent with sail65-style STUN); red/flaky → then reconsider Asterisk `stunaddr`. Prerequisites: create a WebRTC ext; fix solo WSS **`:8089`** bind (today only `:8088` listening); Line quality test Register→call→audio. Notes: **`WEBRTC_WSS_LAB.md`**. Host prep: **`~/GiT/pbx3-ops/TODO_OPS.md`**.
 
 0n. ~~**ChanSpy / ChanWhisper — multi-tenant review**~~ — **done (2026-09-26):** Drop cross-cluster pkey fallback (**pbx3cagi 1.0.0-22**); golden tip + desk deny Aelintra→Duns `*67*`/`*68*`. Offline `spy-cross-tenant-denied`. Lab: **`CHANSPY_LAB.md`**.  
-0k. **Phone provisioning — reinstate** — **A–C10** + rehome + **#23b** + brand mules + **ghost-call knobs** + ~~**#23c snomXml**~~ + ~~**#23e expand preview**~~. **Panasonic** + expand-preview cleartext on **`main`**. **Assist, not core.** ~~Solo/fleet mTLS policy~~ — **locked 2026-11-14:** solo as-is; fleet edge mTLS optional when CAs tipped; operator owns vendor CAs (**§8** + MkDocs security discussion). Brand tracks: **`FANVIL_…`** · **`GRANDSTREAM_…`** · **`POLY_…`**. Spec **`PROVISIONING_SERVER_REQUIREMENTS.md`**.
+0k. **Phone provisioning — reinstate** — **A–C10** + rehome + **#23b** + brand mules + **ghost-call knobs** + ~~**#23c snomXml**~~ + ~~**#23e expand preview**~~. **Panasonic** + expand-preview cleartext on **`main`**. **Assist, not core.** ~~Solo/fleet mTLS policy~~ — **locked 2026-11-14:** solo as-is; fleet edge mTLS optional when CAs tipped; operator owns vendor CAs (**§8** + MkDocs security discussion). ~~**Domainless / SBC-realm handset AoR**~~ — **parked 2026-12-01:** keep **SIP domain = tenant FQDN** + outbound proxy = SBC; move/conversion via provisioning, not edge `suid→tenant` redesign (`pbx3-directory/docs/SBC_PRODUCT_TRACKS.md`). Brand tracks: **`FANVIL_…`** · **`GRANDSTREAM_…`** · **`POLY_…`**. Spec **`PROVISIONING_SERVER_REQUIREMENTS.md`**.
 0l. **Audio transcription (pluggable)** — provider interface for VM + recordings; choose backend; solo vs fleet S3 plumbing. Potential first-out driver: **Pharma / PV**. **`AUDIO_TRANSCRIPTION_REQUIREMENTS.md`** · **`VOICEMAIL_ARCHIVE_REQUIREMENTS.md`**.  
 0f. ~~**S7 — install capability + tenant `rec_s3`**~~ — **locked + implemented (2026-08-26):** Install asks (default **Off**); tenant **`rec_s3`** default **NO**; home `.env` plumbing; upload gate on `rec_s3=YES`. Lock: **`RECORDINGS_STORAGE_DESIGN.md`** · MkDocs **`fleet/recordings-s3-offload`**. Fleet Instances read-only plumbing status still optional later.  
 0a. ~~**Home firewall Shorewall → UFW**~~ — **done on `main` (2026-08-25):** Phases 1–4 + ETL + MkDocs + **`pbx3_0.0.6-2`** + offline tests. Phase 5 parked (RTP rate-limit / SBC EIP auto-refresh). Spec: **`UFW_SHOREWALL_MIGRATION.md`**.  
