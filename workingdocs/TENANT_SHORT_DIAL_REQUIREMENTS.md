@@ -412,7 +412,7 @@ Own track — do not interleave with day-parts CheckState rewrite or CAGI Phase 
 
 **Order note:** Complete **A′ (Q14)** before treating Admin as done for C — local-only target picker is **not** product-complete. Slice **B** before or with **C** — without miss→dispatcher, PrefixDial to `ext@fqdn` fails on today’s SBC. Do not regress station dial (`shortuid@fqdn` usrloc hit). Slice **D** includes return-call URI lab check.
 
-**Lab hosts (locked 2026-07-27; VM path 2026-07-30):** Keep SIPp EC2 (EIP + Peer **99**) as **carrier/DID**. **Extension platform** = local ARM VM **`sippuac`** (`192.168.1.51`, no Peer) — office NAT OK for phone UAC; EC2 fallback only if needed. Same host cannot be both Peer and clean phone IP. See **sipplab** `docs/HOST_SETUP.md` / `docs/examples/aelintra-lab.md`. Same-node golden first (sipp ↔ ivory/duns); **cross-node required for Q14 sign-off** (e.g. golden → bzy or kildare).
+**Lab hosts (locked 2026-07-27; VM path 2026-07-30):** Keep SIPp EC2 (EIP + Peer **99**) as **carrier/DID**. **Extension platform** = local ARM VM **`sippuac`** (`192.168.1.139`, no Peer) — office NAT OK for phone UAC; EC2 fallback only if needed. Same host cannot be both Peer and clean phone IP. See **sipplab** `docs/HOST_SETUP.md` / `docs/examples/aelintra-lab.md`. Same-node golden first (sipp ↔ ivory/duns); **cross-node required for Q14 sign-off** (e.g. golden → bzy or kildare).
 
 ---
 
