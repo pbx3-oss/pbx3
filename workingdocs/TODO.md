@@ -1,6 +1,6 @@
 # PBX3 ToDo list
 
-**Last updated:** 2026-12-10 (0x PJSIP transport bind vs `staticipv4`; 0w SND trunk auth)
+**Last updated:** 2026-12-14 (session end; open PRs post-recreate — 0w/0x still open)
 **Branch:** Product **`main`** (feature branch + PR only). Private session state: **`~/GiT/pbx3-ops`**. Cloud SPA: **https://app.pbx3.com** (prefer Pages over Vite for multi-PBX hop).  
 
 ### Suggested “what next?” order
