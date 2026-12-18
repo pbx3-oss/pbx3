@@ -76,11 +76,14 @@ class genAsteriskObjects
 	private $cosDefaultByCluster = array();
 	/** @var bool */
 	private $cosDefaultLoaded = false;
+	/** @var bool */
+	private $restartAsterisk = false;
 
 
 
 	public function genAsterisk()
 	{
+		$this->restartAsterisk = false;
 
 //		$this->dbh = DB::getInstance();
 		$this->helper = new helper;
@@ -153,9 +156,15 @@ class genAsteriskObjects
 		$rc = $this->helper->request_syscmd("/bin/sh " . SCRIPTS . "/snap.sh");
 
 /*
- * reload asterisk
+ * reload asterisk — PJSIP transport binds are not reloadable, so a bind
+ * change needs a restart (deferred until there are no active calls).
  */
-		$rc = $this->helper->request_syscmd(ASTEXEC . " -rx 'reload'");
+		if ($this->restartAsterisk) {
+			$this->helper->logit(" commit - PJSIP bind changed, restarting Asterisk when convenient", 1);
+			$rc = $this->helper->request_syscmd(ASTEXEC . " -rx 'core restart when convenient'");
+		} else {
+			$rc = $this->helper->request_syscmd(ASTEXEC . " -rx 'reload'");
+		}
 
 		return;
 	}
@@ -407,18 +416,62 @@ class genAsteriskObjects
 		$pjsipBuff = file_get_contents(PJSIP_TRANSPORT_TEMPLATE) or die("Could not open " . PJSIP_TRANSPORT_TEMPLATE . " file!\n");
 		$pjsipBuff = preg_replace('/\$externip/', $myExternip, $pjsipBuff);
 
+/*
+ * Bind SIP signalling to staticipv4 when it is valid and present on an
+ * interface; with a wildcard bind the kernel sources requests from the DHCP
+ * address and phones that filter on their registrar reject them (403 Use Proxy).
+ * WSS is left alone — its listener is http.conf.
+ */
+		$bindAddr = $this->getPjsipBindAddr();
+		$pjsipBuff = preg_replace(
+			'/(^\[transport-(?:udp|tcp|tls)\][^\[]*?^bind=)[^:\s]+(:\d+)/ms',
+			'${1}' . $bindAddr . '${2}',
+			$pjsipBuff
+		);
+
 /* 
  * N.B. ToDo - deal with cert/key location here also
  */
 		$this->OUT .= $pjsipBuff;
 		$this->OUT .= "\n";
 
+		// Check existence before checkFileIsWriteable() touches an absent file.
+		$hadTransport = file_exists(PJSIP_TRANSPORT);
 		$this->checkFileIsWriteable(PJSIP_TRANSPORT);
+		$oldBuff = $hadTransport ? @file_get_contents(PJSIP_TRANSPORT) : false;
+		if ($oldBuff !== false && $this->getBindLines($oldBuff) !== $this->getBindLines($this->OUT)) {
+			$this->restartAsterisk = true;
+		}
+
 		$fh = fopen(PJSIP_TRANSPORT, 'w') or die("Could not open " . PJSIP_TRANSPORT . "!\n");
 		fwrite($fh, $this->OUT) or die("Could not write to file " . PJSIP_TRANSPORT);
 		fclose($fh);
 
 		$this->OUT = NULL;
+	}
+
+	/**
+	 * Return globals.staticipv4 when it is a valid IPv4 address present on an
+	 * interface, otherwise 0.0.0.0. Binding to an absent address stops SIP.
+	 */
+	private function getPjsipBindAddr()
+	{
+		$staticIp = trim((string)($this->globals['staticipv4'] ?? ''));
+		if (!filter_var($staticIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+			return '0.0.0.0';
+		}
+		$addrs = shell_exec("ip -4 -o addr show 2>/dev/null");
+		if (!preg_match('/\binet ' . preg_quote($staticIp, '/') . '\//', (string)$addrs)) {
+			$this->helper->logit(" commit - staticipv4 $staticIp not on any interface, PJSIP binding 0.0.0.0", 1);
+			return '0.0.0.0';
+		}
+		return $staticIp;
+	}
+
+	private function getBindLines($buff)
+	{
+		preg_match_all('/^bind=[^\r\n]*/m', $buff, $matches);
+		return $matches[0];
 	}
 
 
