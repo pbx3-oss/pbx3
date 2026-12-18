@@ -58,7 +58,7 @@ fi
 sqlite3 "$INSTANCE_DB" <<'SQL'
 UPDATE route SET path1='Egress', path2='None', path3='None', path4='None',
   z_updated=datetime('now'), z_updater='seed-fleet-egress'
-WHERE path1 LIKE 'JUNIPER%' OR path1 LIKE '%IAX%';
+WHERE path1 LIKE '%IAX%';
 SQL
 
 echo "Run: commit / regen Asterisk config on node after seeding."
