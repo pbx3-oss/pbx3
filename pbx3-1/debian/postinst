@@ -51,6 +51,11 @@ if [ -x "$SYSPATH/scripts/link-asterisk-configs.sh" ]; then
 	"$SYSPATH/scripts/link-asterisk-configs.sh" || true
 fi
 
+# Drop dangling cdr_mysql.conf symlink left behind by older installs (CDR uses cdr_sqlite3_custom).
+if [ -L /etc/asterisk/cdr_mysql.conf ] && [ ! -e /etc/asterisk/cdr_mysql.conf ]; then
+	rm -f /etc/asterisk/cdr_mysql.conf
+fi
+
 # Split Asterisk security events into /var/log/asterisk/security (messages stays readable).
 if [ -x "$SYSPATH/scripts/ensure-asterisk-logger-channels.sh" ] && [ -f /etc/asterisk/logger.conf ]; then
 	"$SYSPATH/scripts/ensure-asterisk-logger-channels.sh" || true
