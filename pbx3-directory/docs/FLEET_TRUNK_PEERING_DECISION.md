@@ -407,6 +407,7 @@ Fleet features (Fleet Console, SBC repoint move wizard) are **opt-in** when org 
 | Older non-WSS previous PBX webphone | Product | Needs media gateway — optional / maybe never; not implied by WSS-on-SBC |
 | Phone TLS termination | Product | SBC vs node — overlaps §6.1 TLS track |
 | `sbc-fleet.v0.json` schema | pbx3-directory | Directory contract for adapter; `sip_proxy_fqdn` = VIP / stable edge name |
+| **Restricted fleet member** (cloud hybrid REGISTER) | Product | **DOA 2026-12-05** — SUID auth ≠ old pkey; heritage phones need identity change anyway. Stub **`RESTRICTED_FLEET_MEMBER_REQUIREMENTS.md`**. |
 ---
 
 ## 11. References
