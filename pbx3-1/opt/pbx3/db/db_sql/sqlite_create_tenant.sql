@@ -239,7 +239,7 @@ CREATE TABLE IF NOT EXISTS ipphone (
     "id" TEXT PRIMARY KEY,              -- 27 char ksuid    
     "shortuid" TEXT UNIQUE,                  -- human readable 8 char uid
     "pkey" TEXT NOT NULL, 
-    "abstimeout" INTEGER DEFAULT 1440,
+    "abstimeout" INTEGER,                     -- NULL = inherit tenant; 0 = barred
     "active" TEXT DEFAULT 'YES',			      -- Active/inactive flag
     "basemacaddr" TEXT,                      -- not used             
     "callerid" TEXT,                         -- CLID
