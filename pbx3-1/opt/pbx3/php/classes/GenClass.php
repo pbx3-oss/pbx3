@@ -213,6 +213,9 @@ class genAsteriskObjects
 		$this->OUT = $this->genFileBanner();
 
 		foreach ($this->cluster as $row) {
+			if (!$this->clusterRowIsActive($row)) {
+				continue;
+			}
 			if (!file_exists(ASTSHARE . "/moh-" . $row['shortuid'])) {
 				$rc = $this->helper->request_syscmd("mkdir " . ASTSHARE . "/moh-" . $row['shortuid']);
 			}
@@ -493,6 +496,10 @@ class genAsteriskObjects
 				continue;
 			}
 
+			if (!$this->tenantIdentifierIsActive($row['cluster'] ?? '')) {
+				continue;
+			}
+
 			if ($row['device'] == "WebRTC") {
 				continue;
 			}
@@ -572,6 +579,10 @@ class genAsteriskObjects
 		foreach ($phones as $row) {
 
 			if ($row['active'] != "YES") {
+				continue;
+			}
+
+			if (!$this->tenantIdentifierIsActive($row['cluster'] ?? '')) {
 				continue;
 			}
 
@@ -811,6 +822,32 @@ class genAsteriskObjects
 	 * PBX3_FLEET_MODE env, else active trunks.pkey=Egress.
 	 * Gates tenant-AoR dials + phone outbound_proxy (singleton talks to phones directly).
 	 */
+	/** Empty/missing cluster.active is treated as YES (legacy rows). */
+	private function clusterRowIsActive(array $row): bool
+	{
+		if (!array_key_exists('active', $row) || $row['active'] === null || trim((string) $row['active']) === '') {
+			return true;
+		}
+		return strtoupper(trim((string) $row['active'])) === 'YES';
+	}
+
+	/** Resolve tenant by shortuid / pkey / id; unknown identifiers stay active. */
+	private function tenantIdentifierIsActive($identifier): bool
+	{
+		$id = trim((string) $identifier);
+		if ($id === '') {
+			return true;
+		}
+		foreach ($this->cluster as $row) {
+			if ((string) ($row['shortuid'] ?? '') === $id
+				|| (string) ($row['pkey'] ?? '') === $id
+				|| (string) ($row['id'] ?? '') === $id) {
+				return $this->clusterRowIsActive($row);
+			}
+		}
+		return true;
+	}
+
 	private function isFleetMode(): bool
 	{
 		$env = getenv('PBX3_FLEET_MODE');
@@ -1089,6 +1126,9 @@ class genAsteriskObjects
 					continue;
 				}
 			}
+			if (!$this->tenantIdentifierIsActive($row['cluster'] ?? '')) {
+				continue;
+			}
 /**
  *  ignore page groups - they are handled elsewhere
  */
@@ -1247,6 +1287,9 @@ BANNEREND;
 		$result = $this->helper->getTable("ipphone", null, false, false, "cluster,pkey");
 		$clusterChange = null;
 		foreach ($result as $row) {
+			if (!$this->tenantIdentifierIsActive($row['cluster'] ?? '')) {
+				continue;
+			}
 			if ($row['cluster'] != $clusterChange) {
 				$clusterChange = $row['cluster'];
 				$this->OUT .= "[" . $clusterChange . "]\n";
@@ -1361,6 +1404,14 @@ BANNEREND;
         );
 
         $this->globals['language'] = ASTLANG;
+        // *30*/*31* Authenticate(${SYSPASS}) must use the default tenant pass, not globals.syspass.
+        $defaultSyspass = '';
+        foreach ($this->cluster as $crow) {
+            if (($crow['pkey'] ?? '') === 'default') {
+                $defaultSyspass = (string) ($crow['syspass'] ?? '');
+                break;
+            }
+        }
     /**
      * Placeholder to remember to fix operator
      *
@@ -1372,7 +1423,8 @@ BANNEREND;
         $this->globals['emergency'] = preg_replace('/\s*$/', "", preg_replace('/\s+/', " ", $em));
 
         foreach ($displayglobals as $name) {
-            $this->OUT .= "\t" . strtoupper($name) . "=" . ($this->globals[$name] ?? '') . "\n";
+            $val = ($name === 'syspass') ? $defaultSyspass : ($this->globals[$name] ?? '');
+            $this->OUT .= "\t" . strtoupper($name) . "=" . $val . "\n";
         }
 
         $this->OUT .= "\tSET_DYNAMIC_FEATURES=>YES\n";
@@ -1453,6 +1505,9 @@ private function genExtensionsEndpoints()
 {
 
     foreach ($this->cluster as $row) {
+        if (!$this->clusterRowIsActive($row)) {
+            continue;
+        }
         $this->OUT .= "\n; Tenant - " . $row['pkey'] . "\n";
 
         $this->OUT .= "[" . $row['shortuid'] . "]\n";
@@ -1883,6 +1938,9 @@ HERE;
 			if ($clst === '' || $ppkey === '') {
 				continue;
 			}
+			if (!$this->tenantIdentifierIsActive($clst)) {
+				continue;
+			}
 			$ctx = 'COS_' . $clst . '_' . $ppkey;
 			$clstEsc = str_replace("'", "''", $clst);
 			$ppEsc = str_replace("'", "''", $ppkey);
@@ -2106,6 +2164,9 @@ HERE;
 	}
 
     foreach ($inroutes as $row) {
+        if (!$this->tenantIdentifierIsActive($row['cluster'] ?? '')) {
+            continue;
+        }
         $this->OUT .= "\texten => " . $row['pkey'] . ",1,agi(" . SYSAGI . ",Ingress," . $row['pkey'] . "," . $row['cluster'] . ",,,)\n";
     }
     $this->OUT .= <<<HERE
