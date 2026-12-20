@@ -26,6 +26,7 @@ error_reporting(E_ALL);
 require_once __DIR__ . "/../config.php";
 
 require_once NETHELPER;
+require_once __DIR__ . '/IndicationsCountry.php';
 //require_once DBCLASS;
 
 /**
@@ -145,6 +146,7 @@ class genAsteriskObjects
 		$this->genFeatures();
 		$this->genVmail();
 		$this->genExtensions();
+		$this->applyIndicationsCountry();
 		$this->moveDb();
 
 		$this->dbh = NULL;
@@ -201,6 +203,22 @@ class genAsteriskObjects
 		$this->helper->request_syscmd("/bin/chown asterisk:asterisk $q >/dev/null 2>&1");
 		$this->helper->request_syscmd("/bin/chmod 2775 $q >/dev/null 2>&1");
 		return True;
+	}
+
+	/**
+	 * Set /etc/asterisk/indications.conf country= from default tenant countrycode.
+	 * Save marks Commit dirty; this runs on Commit before Asterisk reload.
+	 */
+	private function applyIndicationsCountry()
+	{
+		$path = ASTPATH . '/indications.conf';
+		$dial = IndicationsCountry::defaultTenantDialCode(is_array($this->cluster) ? $this->cluster : []);
+		$result = IndicationsCountry::applyToFile($path, $dial);
+		$zone = $result['zone'] ?? '-';
+		$this->helper->logIt(
+			' commit - indications country dial=' . $dial . ' zone=' . $zone . ' ' . ($result['reason'] ?? ''),
+			$result['ok'] ? 0 : 1
+		);
 	}
 
 /**
