@@ -1,0 +1,13 @@
+[Unit]
+Description=PBX3 Static IPv4 secondary address
+Wants=network-online.target
+After=network-online.target
+Before=asterisk.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/php /opt/pbx3/php/utilities/apply-staticipv4.php --sync
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
