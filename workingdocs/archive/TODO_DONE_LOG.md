@@ -7,6 +7,235 @@ Archived **2026-08-03** — 157 checked-off entries from TODO.md.
 
 ---
 
+## Closed items (2026-12-20 garden)
+
+Moved from live **`TODO.md`**: struck-through suggested-order rows and checked **Open items**.
+
+### Suggested order (done)
+
+0r. ~~**S6.2 shared admin SPA on GitHub Pages**~~ — **done (2026-09-28):** **`https://app.pbx3.com`**; catalog CORS on org bucket; runtime fleet catalog switch (not one build per bucket); builders do **not** host their own SPA. Locks: **`DESIGN_RULES.md`** SPA hosting · **`OPEN_SOURCE_GITHUB_SETUP.md`** · MkDocs install/sign-in.  
+0s. ~~**Branch-before-change**~~ — **done (2026-09-28):** no land on **`main`** without feature branch + PR (all `pbx3-oss` repos). Lock: **`REPOS_AND_RELEASES.md`** § Branch policy · **`OPEN_SOURCE_GITHUB_SETUP.md`**. SPA `main` = Pages prod.  
+0q. ~~**GenAst OCLO / BLF AstDB — tenant-scope keys**~~ — **done (2026-09-28):** OCLO AstDB + `Custom:` and VM BLF `Custom:vm-{shortuid}-{ext}` keyed by shortuid; dial/BLF extension stays Name; throw dual-writes `{shortuid}/STATE` for CoS. Offline: `genclass-oclo-blf-shortuid-test.php`. Lock: **`TIME_BASED_ROUTING_REQUIREMENTS.md` §2.3**. Tip GenClass + `vmnotify.sh`; re-toggle OCLO after Commit.  
+0p. ~~**CoS profiles**~~ — **done (2026-09-27):** Slices A–F + Q6 merged to **`main`**; package **pbx3 0.0.6-8** on golden+bzy. Spec: **`COS_PROFILE_REQUIREMENTS.md`**. MkDocs: **`admin/timers-cos`**. SPA Route Profile delete confirm + Dial prefixes removed from instance sidebar (deep-link `/dialaliases` only; HoR Site Groups).  
+0. ~~**Recordings panel — unified catalog + play spinner**~~ — **done (2026-08-26):** SPA passes From/To/Tenant/Search to `GET /recordings`; play/download spinner + “Fetching from archive…” for S3; one SQLite catalog (local + `s3_only`). Spec: **`RECORDINGS_STORAGE_DESIGN.md`**. Ops: MkDocs **`fleet/recordings-s3-offload`**.  
+0v. ~~**Restricted fleet member**~~ — **DOA (2026-12-05):** hybrid direct+SBC REGISTER / restricted catalog member does **not** save unprovisioned heritage phones — AoR auth is **shortuid**, not old SARK **pkey**; handsets must change identity. Stub kept for archaeology: **`pbx3-directory/docs/RESTRICTED_FLEET_MEMBER_REQUIREMENTS.md`**. Domainless/`suid`-realm AoR remains **parked** (`SBC_PRODUCT_TRACKS.md` / **0k**).  
+0n. ~~**ChanSpy / ChanWhisper — multi-tenant review**~~ — **done (2026-09-26):** Drop cross-cluster pkey fallback (**pbx3cagi 1.0.0-22**); golden tip + desk deny Aelintra→Duns `*67*`/`*68*`. Offline `spy-cross-tenant-denied`. Lab: **`CHANSPY_LAB.md`**.  
+0f. ~~**S7 — install capability + tenant `rec_s3`**~~ — **locked + implemented (2026-08-26):** Install asks (default **Off**); tenant **`rec_s3`** default **NO**; home `.env` plumbing; upload gate on `rec_s3=YES`. Lock: **`RECORDINGS_STORAGE_DESIGN.md`** · MkDocs **`fleet/recordings-s3-offload`**. Fleet Instances read-only plumbing status still optional later.  
+0a. ~~**Home firewall Shorewall → UFW**~~ — **done on `main` (2026-08-25):** Phases 1–4 + ETL + MkDocs + **`pbx3_0.0.6-2`** + offline tests. Phase 5 parked (RTP rate-limit / SBC EIP auto-refresh). Spec: **`UFW_SHOREWALL_MIGRATION.md`**.  
+0b. ~~**#5i Instance Decom — block while active tenants**~~ — **done (2026-08-19):** Gatekeeper **422** + `blocking_tenants`; SPA disables **Decom** + lists blockers; PATCH `status=decommissioned` guarded too. MkDocs **`fleet/decommission-instance`** Step 1.
+0c. ~~**#5g Fleet service token — mint once**~~ — **done (2026-08-19):** one token from control; **same copy/paste path lab + cloud** (`grep` / `PBX3_FLEET_SERVICE_TOKEN` env); SBC admin no Enter-to-skip (`--skip-fleet-token` for standalone). MkDocs lab install pages + **`install-lab-worksheet.md`**.  
+0d. ~~**#5j Fleet Commit reload**~~ — **closed 2026-08-19:** post-Commit reload **OK** (calls + regs on lab **`.31`**); **Egress** REGISTER log = **unknown username / pre–first-Commit** (**#5j-a**), not reload defect. Lock: **`FLEET_COMMIT_RELOAD_REQUIREMENTS.md`** · adopt doc ordering.  
+0g. ~~**UA → model / phone images (23a)**~~ — **lab green `.31` (2026-08-27):** harvest + Handset UI. **Images / slice F shelved** — operator joining OEM partner portals first; no third-party supplier scrape into product path. Spec §9.0 kept for when ready.  
+0i. ~~**SBC management access (Filament lockdown)**~~ — **done (2026-09-26):** UFW allowlist for **admin HTTPS 443 only**; SSH = ops/SG; SIP out of scope; dedicated panel + lockdown (default off); auth+2FA still apply. Spec: **`pbx3-directory/docs/SBC_MANAGEMENT_ACCESS_REQUIREMENTS.md`**. Tips: **pbx3sbc-admin `c772714`** · **pbx3sbc `8690a16`**.  
+1. ~~**Workingdocs hygiene**~~ — **done** (session handoffs in **`aelintra/pbx3-ops`**; product stubs remain).  
+2. ~~**Apache-2.0 `LICENSE` files**~~ — **done** (clean Apache-2.0 on product repos; see open-item note).  
+3. ~~**Strip customer-migrate tooling from pbx3**~~ — **done** (private ETL owns migrate; package keeps shortuid normalize only).  
+4. ~~**First out triage**~~ — **closed for now (2026-08-19):** **4a–4d** green; **`FIRST_OUT_CHECKLIST.md`** F7–F9 = safety / wipe / ext_len done; F5 anonymize done; F1–F4 = lab rollout + smoke (green with #5). Optional crumbs: F6 device prune, N1–N7 nice. Checklist stays the regression reference.
+4a. ~~**Pre-release safety debt (go/no-go)**~~ — **code + tests + golden go-smoke done** (`PRE_RELEASE_SAFETY_DEBT.md` 1–16). ChanSpy desk + sipplab feature pack **U**; golden dial + SPA login + DID `441924910444` green (2026-08-09). Bzy smoke optional.  
+4b. ~~**Tenant delete data integrity**~~ — **T1–T5 done** (`TENANT_DELETE_DATA_INTEGRITY.md`). Lab green **`TENANT_WIPE_AND_EXT_LEN_LAB.md`** §1 (2026-08-10). Remaining optional: T6 DID policy, T7 Class B, T8 FK.  
+4c. ~~**Enforce tenant `ext_len`**~~ — **done** (`TENANT_SHORT_DIAL_REQUIREMENTS.md` §3.8 / Q15). Tip-deploy + lab green **`TENANT_WIPE_AND_EXT_LEN_LAB.md`** §2 (2026-08-10). **2026-08-28:** OutRoute min match floor **≥ 3** (previous PBX; not tied to `ext_len`); short-dial queue/IVR edge cases **§3.8.1**.  
+4d. ~~**Fleet trunk Create vs Edit**~~ — **done** (`FLEET_TRUNK_PEERING_DECISION.md` §4.3.1): hide/403 Create on fleet; **2026-09-03** Egress/EgressFailover narrow edit (transform + dialplan knobs); peer identity / Delete / Active=NO locked.  
+5. ~~**Lab / install automation**~~ — **closed for now (2026-08-19):** 5a–5c / 5e–5k done or superseded; **#5d** parked later out. MkDocs happy path locked. ~~Soak / more lab testing residual~~ — **done (2026-08-20)** local harness (desks + WebRTC Line test + Commit-with-call + reg soak + day-parts timer + short-dial hairpin). ~~Stale cloud **`install-pbx3-pbx3api.md`**~~ — **done (2026-08-20).** Follow-on: make **`pbx3-oss/pbx3` public** — **done (2026-09-28, #29)**. Lab WSS: **`pbx3sbc/scripts/enable-lab-wss.sh`**. Harness: **`LAB_INSTALL_AUTOMATION_HARNESS.md`**.  
+5a. ~~**Toliman vanity shortuid (`kildare`)**~~ — **superseded** (2026-08-15): instance teardown / greenfield replace instead of in-place vanity. Operator: MkDocs **`fleet/decommission-instance`**.  
+5b. ~~**Instance Name → SBC Peer label sync**~~ — **done (2026-08-19):** Fleet Name PATCH pushes sitename to node + **`sync-node-label`** on SBC (Peer + dispatcher description) when `sbc_dispatcher_setid` set.  
+5c. ~~**Multi-locale / cross-border desk**~~ — **locked (2026-08-19):** **§3.A** — instance nationally homed; cross-border = phone multi-identity across instances. No further #5c engineering this pass. Lock: **`MULTI_LOCALE_INSTANCE_REQUIREMENTS.md`**.  
+5e. ~~**SBC Fail2ban — fleet home auto-whitelist**~~ — **done (2026-08-19):** Provision edge upserts whitelist DB + unban + sync via `FleetNodeProvisioner`; **Decom** retires fleet-home rows via Gatekeeper → SBC `retire-node-whitelist`; stale IP dropped on re-provision. Spec: **`PEERING-PLAN.md`** §0.1 · **`FLEET_OPS_NOTIFICATION_REQUIREMENTS.md`** § Fail2ban.  
+5e2. ~~**SBC Fail2ban — Blacklist + auto-promote**~~ — **done (2026-10-14):** Filament **Blacklist** + iptables `PBX3SBC-BLACKLIST` DROP; lifetime ban stats; threshold (default 10); Status Ban permanently + Manual Ban Livewire fix. Lock: **`pbx3sbc-admin/workingdocs/FAIL2BAN_PERMANENT_BLACKLIST_REQUIREMENTS.md`**. Merged admin **#3** · sbc **#13**.  
+5f. ~~**Fleet Instances — Remove after Decom (required UX)**~~ — **done (2026-08-19):** Gatekeeper **`POST /api/v1/instances/{id}/remove`** (decommissioned only); Fleet SPA **Remove** on row menu; keeps S3 meta/backups. CLI **`unregister-instance.sh --remove`** unchanged. Docs: MkDocs **`fleet/decommission-instance`**, **`INSTANCE_ONBOARDING.md`**.  
+5g. ~~**Fleet service token — mint once, never re-type**~~ — **done (2026-08-19):** Control mints once; lab + cloud use the **same** path — `grep` / export **`PBX3_FLEET_SERVICE_TOKEN`**, reuse on SBC admin + home (or onboard in cloud). Removed LAN-only bootstrap pull. SBC admin: required token, no Enter-to-skip (`--skip-fleet-token` standalone). MkDocs lab install pages.  
+5h. ~~**Lab home installer — fleet `.env` + Egress seed harden**~~ — **done (2026-08-19):** `home_set_env_kv` newline-safe append; **`seed-fleet-egress-trunk.sh`** in **`pbx3/scripts/`** + deb **`/opt/pbx3/scripts/`**; **`link-asterisk-configs.sh`** + GenAst stubs; fleet token requires **`PBX3_SBC_EGRESS_HOST`**; post-install verify (Egress + symlinks); **`PBX3_CLEAN_INSTALL=1`**; MkDocs **`install-lab-home.md`**.  
+5i. ~~**Fleet Instances — catalog referential integrity (block Decom while active tenants remain)**~~ — **done (2026-08-19):** **`CatalogIntegrityException`** + **`S3Registrar::assertCanDecommissionInstance`** on Decom + PATCH `status=decommissioned`; SPA **Decom** disabled with blocker tooltip; **`blocking_tenants`** on **422**. MkDocs **`fleet/decommission-instance`** Step 1.  
+5j. ~~**Fleet home Commit reload / Egress REGISTER log**~~ — **closed (2026-08-19):** **#5j-b** post-Commit reload **OK** on lab (active call + new ext). **#5j-a** `AOR '' not found for endpoint 'Egress'` = unknown shortuid or pre–first-Commit REGISTER (expected). Wrong password → **`Failed to authenticate`** on correct endpoint. Docs: **`FLEET_COMMIT_RELOAD_REQUIREMENTS.md`** · **`install-lab-adopt.md`**. No **`pbx3api`** reload change.  
+5k. ~~**SBC orphan domain rows after lab reinstall**~~ — **done (2026-08-19):** **`CatalogReconcile::pruneOrphans`** + **`POST /reconcile/prune-orphans`**; auto on **Provision edge**; Fleet **Catalog reconcile** UI. Decommissioned instance FQDNs now flagged as orphans. MkDocs **`installation/install-lab-adopt.md`**. Rule 13 catalog-driven prune (fleet-owned only).  
+5l. ~~**pbx3api installer — Artisan / composer scripts**~~ — **done (2026-10-20):** installer `--no-scripts` + `ensure-console-command-loader.php` (`setLaravel`); discover/migrate as www-data. Merged api **#29**.  
+5m. ~~**Fleet Register — probe node for KSUID**~~ — **done (2026-10-20):** Gatekeeper `probe-identity` + home `GET /fleet/identity` + SPA **Probe identity**. Merged api **#29** · pbx3 **#90** · spa **#36**.  
+6b. ~~**Next `pbx3` floor — bake `upload_progress=Off`**~~ — **done in `0.0.6-11`** (changelog + package `99-pbx3-uploads.ini`). Spec: **`PHP_SESSION_UPLOAD_PROGRESS_STOPGAP.md`**.  
+7. ~~**New instance / package install — floor roll**~~ — **done (2026-08-27):** cloud homes **pbx3 `0.0.6-4`** / **pbx3cagi `1.0.0-19`** + api tip (UFW cutover). Tips/hosts: **TODO_OPS**.  
+8c. ~~**Inbound DISA vs CALLBACK**~~ — **locked 2026-10-20:** drop **DISA**; hide **CALLBACK** (future feature); remote dial-tone later = CLID/passcode auth, not classic DISA. Spec: **`DISA_CALLBACK_REQUIREMENTS.md`**. SPA/API hide+reject when shipped.  
+8b. ~~**CDR dest pie (Home)**~~ — **done** (pulse `dest_where_today`; SPA doughnut; golden tip). Home CC via `PBX3_CDR_HOME_CC`.  
+8a. ~~**Paid Twilio inbound/outbound**~~ — **lab green** (Toliman↔Twilio both ways; SBC Route-strip + public From/PAI; Egress CLIP). **Next dialect eng:** ops-authored profiles without tip (**`NUMBER_DIALECT_REQUIREMENTS.md` §5.4**) — close v1 gap (hard-coded preset ids in OpenSIPS / Filament enum).  
+11. ~~**Velocity standalone SKU**~~ — **won't-do** (2026-08-11): separate repo/installer not viable enough for the effort; stay in-tree (#8). Lock: **`FLEET_TOLL_FRAUD_VELOCITY_REQUIREMENTS.md`** § Future.  
+15. ~~**Control plane duplex / HA**~~ — **won't-do** (2026-08-11): management binary (up/down); Rule 11. Single host + rebuild/restore — not a duplex SKU. Lock: **`CONTROL_HOST.md`**.  
+17. ~~**TOTP 2FA — Fleet Gatekeeper G5**~~ — **won't-do for now** (2026-08-12): opt-in is enough for single fleet-admin ops; revisit if multi-user fleet logins need “admins must enroll.” Spec: **`FLEET_GATEKEEPER_TOTP_REQUIREMENTS.md`**.  
+19a. ~~**STIR Twilio shape A lab**~~ — **observed green** (2026-08-11): after Twilio ID checks, outbound rated attestation **A** (carrier signs as SP). Own-cert shapes B/C not started. Spec: **`SBC_PRODUCT_TRACKS.md`** Track B.  
+22. ~~**Lab / demo DB anonymize**~~ — **done** (2026-08-12): Sirius `ipphone.desc` given-names only; golden **duns** / **ivory** same (**F5**).  
+23c. ~~**Snom dual family — `snomXml.*`**~~ — **closed 2026-10-14:** classic **`snom.*`** migrate; **`snomXml.Extension`** soft-fill (idle text; no bare grain); udp+ipv4 nested; Golden **401/`3cg94b`** GET+REGISTER + Expand preview. Spec **`PROVISIONING_SERVER_REQUIREMENTS.md` §4.6**.
+23e. ~~**Stream expand preview (SPA)**~~ — **closed 2026-10-14:** `POST …/provision-preview` + SPA **Expand** under stream; dry-run INCLUDE+substitute; secrets obfuscated (XML-aware); Eloquent phone_row fix. Spec **`PROVISIONING_SERVER_REQUIREMENTS.md` §4.7.1**.
+23a. ~~**UA → model**~~ — **lab green `.31` (2026-08-27)** (harvest + API + SPA Handset). **Slice F images shelved** (partner-portal assets later). Spec: **`EXTENSION_PHONE_IMAGE_FROM_UA_REQUIREMENTS.md`**.  
+26. ~~**Seed outbound US dialplan / wire (O4)**~~ — **lab green** for Toliman call chain (Egress `011:+ 1:+1` + Twilio). Product US globals auto-seed pack still optional. Spec: **`EGRESS_PLUS_E164_WIRE.md`** · **`SEED_OUTBOUND_ON_TENANT_CREATE.md`**.  
+28. ~~**Device templates**~~ — **won't-do / removed (2026-08-25):** Device **table** purged. **`ipphone.device`** = type enum only (**WebRTC** \| **MAILBOX** \| **General SIP**) — locked with **23a** (2026-08-27); OUI vendor strings normalized away; brand → `devicevendor`. Existing DBs: `sqlite_device_drop.sql` + device-enum normalize on 23a build.  
+29. ~~**OSS org + repo transfer**~~ — **done (2026-09-28):** org **`pbx3-oss`**; seven product/SBC repos **public**; day-1 harden + URL retarget. Ops plan: **`~/GiT/pbx3-ops/devdocs/oss-move/`**. Companions stay private on Aelintra. **OSS face:** CLI decks lead; AI optional co-pilot (not panacea) — **`AI_ASSISTED_OPERATOR_REQUIREMENTS.md` §0**.  
+32. ~~**Instance SIP logging**~~ — **done** (A–G on **`main`**; **pbx3 `0.0.5-5`** on golden/bzy/Toliman; API tip; S3 **`sip-text`** ship confirmed). Spec: **`HOME_SIP_LOGGING_REQUIREMENTS.md`**.  
+33. ~~**Fleet hop-1 DID — block assign + reconcile**~~ — **done** (Allocate `delivery` singleton|block; `GET /dids/reconcile` + Apply via project; SPA DIDs drift check). Lock: **`pbx3-directory/docs/FLEET_DID_HOP1_LOCK.md`**.  
+34. ~~**Fleet domain→setid SBC lock**~~ — **done** (`fleet=domain` tag + DomainPolicy + Domain Routes no-offer; reconcile `missing_fleet_tag`). **2026-09-24:** Domain Routes show catalog **label** + instance Name; reconcile `domain_label_mismatch` / `dispatcher_label_mismatch` (projectable). Lock: **`pbx3-directory/docs/FLEET_DOMAIN_SETID_LOCK.md`**.  
+35. ~~**SBC site timezone at install**~~ — **done (2026-08-26):** `pbx3sbc-admin/install.sh` prompt / `--site-timezone` / `PBX3_SBC_SITE_TIMEZONE` → `.env` (Home/CDR day buckets). Default = host `/etc/timezone`. Does not change OS clock. Optional later: Filament change-later.
+
+### Open items (checked off)
+
+- [x] **GenAst OCLO / BLF AstDB — tenant-scope keys (#0q — 2026-09-28):** OCLO `{shortuid}/OCSTAT` + `Custom:{shortuid}` + STATE dual-write; VM `Custom:vm-{shortuid}-{ext}` + vmnotify; Name remains dial/BLF target. Offline test + §2.3 lock.
+
+- [x] **GenAst conference rooms — dialplan exten commented (2026-09-26):** Header heredoc ended with `;`+tab glued onto `exten =>`, so rooms never registered (`invalid extension`). Fixed + regenerates clean ConfBridge lines. Tip **`8016808`**.
+- [x] **Custom MOH Active — Save then Commit (2026-09-26):** CAGI reads `sqlite.rdonly.db`; SPA hint corrected. Tenant Save refreshes Commit pending.
+- [x] **Queues — Caller Max Wait + agent login + Commit dirty (2026-09-25):** `queue.caller_timeout` → GenAst `Queue()` 5th arg; SPA labels Agent Ring Timeout / Caller Max Wait; agent PIN edit; CAGI **1.0.0-21** AddQueueMember by queue shortuid + `Local/Q`; GenAst-affecting API CRUD marks `mycommit` + SPA Commit refresh after save.
+
+- [x] **Recordings — unified list filters + play spinner (2026-08-26):** SQLite catalog (local + S3 metadata); From/To/Tenant/Search → `GET /recordings`; spinner during blob fetch; S3 play via gatekeeper. Spec: **`RECORDINGS_STORAGE_DESIGN.md`**.
+
+- [x] **S7 — install capability + tenant `rec_s3` (2026-08-26):** Install default Off; `cluster.rec_s3` default NO; upload requires capability + `rec_s3=YES`; control/home install prompts. Lock: **`RECORDINGS_STORAGE_DESIGN.md`** · MkDocs **`fleet/recordings-s3-offload`**. Optional later: Fleet Instances plumbing status only.
+
+- [x] **Tenant custom MOH — upload UX + live reload (2026-08-25):** Primary Upload MOH button; segmented Master force radii; PHP/nginx **50M** upload floor; **`moh reload`** after upload/delete (no Commit for file swaps). Custom MOH Active still Save (+ Commit only if class never generated).
+
+- [x] **Device templates — won't-do / purged (2026-08-25):** Device table removed. **`ipphone.device`** type enum locked with **23a** (2026-08-27). Existing DBs: **`sqlite_device_drop.sql`**.
+- [x] **Tenant CLID blacklist — Phase 1 (2026-08-25):** `clid_block` table, API `clidblocks`, SPA **Inbound → Blocked caller IDs**, CAGI `Ingress()` reject. Digits-only exact match; no Commit. **Phase 1 sufficient** — SPA admin policy is the product shape.
+- [x] **Support line test panel — Phase 2 (2026-08-26):** Tools → Line quality test; hidden WebRTC (`system:line-test`); dial any ext; Hold/Resume + MOH sampling; post-call report. Retires per-WebRTC Line test button. Spec: **`pbx3spa/workingdocs/WSS_LINE_TEST_REQUIREMENTS.md`** §10.
+
+- [x] **Fleet desk phone NAT / STUN (provisioning — 2026-10-01):** Yealink + Snom streams ship STUN; lab BYE green. Checklist: **`pbx3-directory/docs/FLEET_DESK_PHONE_NAT.md`**. Other vendors still open.
+
+- [x] **B3 M1 coexistence one-pager (2026-10-02):** MkDocs **`admin/phone-provisioning-m1`** — reseller/vendor full config without our HTTP.
+
+- [x] **Phone provisioning — reinstate (#23 / 0k):** B2/C7/C8 + rehome + **C5 mTLS lab green** (2026-10-02 Yealink SUCCESS). Later B3; build B4/C10. Spec **`PROVISIONING_SERVER_REQUIREMENTS.md`**.
+
+- [x] **Provision site fragments (B4 — 2026-10-02):** System vs Customer; tenant `provision_stream`; additive INCLUDE; loop/refcount/order/secret warns. Spec **§4.8** · API `/provision-streams` · SPA **Endpoints → Provision streams** · MkDocs **`admin/phone-provisioning-streams`**.
+
+- [x] **Provision edge IP allowlist (C10 — 2026-10-02):** Filament **Provision access**; UFW allowlist on `:41363` only; default off; complements mTLS. Spec **`pbx3-directory/docs/SBC_PROVISION_ACCESS_REQUIREMENTS.md`**. MkDocs **`admin/phone-provisioning-access`**.
+
+- [x] **Fleet tenant moves — docs review (#23b — 2026-10-02):** MkDocs **`fleet/tenant-move`**. **2026-10-06:** cutover/rollback auto-project DID hop-1. **More soaks** remain operator (optional).
+
+- [x] **Fanvil provision sub-project (D3 — lab green 2026-10-03):** **`FANVIL_PROVISION_SUBPROJECT.md`**. `sysConf` streams; Sirius 412; ghost-call **`SIPPort`/`SignalPort` 5160** + `BanAnonymous`. **2026-10-13:** edge C5 parked (no public Root CA; certs→phone docs); lean **FDMCS** for remote discovery.
+
+- [x] **Grandstream provision sub-project (D3 — lab green 2026-10-03):** **`GRANDSTREAM_PROVISION_SUBPROJECT.md`**. P-value XML; P237 Config + P52 Auto; **`P2347=1`** proxy-only INVITE.
+
+- [x] **Poly provision sub-project (D2/D3 — lab green 2026-10-03):** **`POLY_PROVISION_SUBPROJECT.md`**. Streams + DHCP 66 / manual URL; **`requestValidation` source** INVITE filter; **no Lens** unless asked.
+
+- [x] **Desk ghost-call / INVITE-source streams (2026-10-03):** YL `sip_trust_ctrl` · Snom `filter_registrar` · GS `P2347` · Poly `requestValidation` · Fanvil `SIPPort` 5160 — LAN reject lab green (Fanvil = port obscurity).
+
+- [x] **Snom dual family `snomXml.*` (#23c — 2026-10-14):** **Closed.** Soft-fill → `#INCLUDE snomXml.Extension` (idle text in Extension; no bare `snomXml`); udp+ipv4 nested; Golden **401/`3cg94b`** XML GET + REGISTER. Expand preview vars fixed (Eloquent `getAttributes`). Spec **`PROVISIONING_SERVER_REQUIREMENTS.md` §4.6**. Merged pbx3 **#80–#84** · api **#25/#27**.
+
+- [x] **Stream expand preview (#23e — 2026-10-14):** SPA **Expand** under stream + API `provision-preview`; obfuscated dry-run; modal **75rem**. Spec **`PROVISIONING_SERVER_REQUIREMENTS.md` §4.7.1**. SPA **#27–#33**.
+
+- [x] **Provision edge mTLS / 3pcerts (D1→C5 — 2026-10-02):** Tip Snom+Yealink PEM; `PROVISION_MTLS=optional` live. Yealink **SUCCESS**+200; bare curl NONE/200 vs require **400**. Spec §8 · plan **C5**.
+
+- [x] **ChanSpy / ChanWhisper — multi-tenant deny (#0n — 2026-09-26):** Resolve spy target pkey only in calling tenant (**1.0.0-22**); golden desk Aelintra→Duns `*67*`/`*68*` → `pbx-invalid`. Offline `spy-cross-tenant-denied`. **`CHANSPY_LAB.md`**.
+
+- [x] **Parking lot BLF + post-timeout `*5` (2026-08-24):** `parkinghints=yes`; Snom `sip:901@{tenant}.pbx3.com` / dialog sub OK when Watchers≥1. Comeback Dial has no feature args — **`parkedcallreparking=both`** on the lot restores DTMF park (lab OK; transfers/hangup lot opts not used).
+- [x] **Fleet park timeout + inband park/retrieve (2026-09-26):** `comebacktoorigin=no` + GenAst `park-timeout-*` FQDN Dial (bare `PJSIP/suid` was CHANUNAVAIL); COS exact `901`–`903`; `parkingtime=60`. Prefer DTMF `*5` (not attended xfer to `*900`). Golden desk green. MkDocs **feature-codes**.
+- [x] **Queue/ring-group park after answer (2026-10-06):** GenAst `member=Local/…/n` + cagi queue Dial `,,ktT` — bare Local was optimized out so `*5`/park never armed. Lab **11001/`nhxxk0`** Sirius green. PRs pbx3 **#65** · pbx3cagi **#3**.
+- [x] **Queue missed-call hygiene (2026-10-07):** CAGI PrepDial queue Dial `ktT` → `cktT` (HANGUPCAUSE answered-elsewhere). **Also required on fleet:** SBC OpenSIPS CANCEL `t_relay("pass-reason-hdr")` — plain relay rewrote Reason to `ORIGINATOR_CANCEL` (Snom showed that; phones logged missed). Lab green Aelintra **11001** / Magrathea. Merged **`main`:** cagi **#4** · pbx3 **#67** · sbc **#11**.
+- [x] **Home Start/Stop PBX exclusive + pulse invalidate (2026-10-14):** SPA shows only Start or Stop from `pbx_runstate` (optimistic after command); api forgets `home_pulse:system` on start/stop so status is not stale for the 45s TTL. Merged spa **#25** · api **#23**.
+- [x] **Asterisk security log split (2026-10-14):** `messages` = notice/warning/error/verbose (verbose for console `core set verbose N`); `security => security` → `/var/log/asterisk/security`. `ensure-asterisk-logger-channels.sh` (installer/setip/postinst); Fail2ban `[asterisk]` dual logpath security+messages (jail off on fleet; enable for solo); ops register-loop + Logs panel. Docs: **`FLEET_LOG_RETENTION_REQUIREMENTS.md`**. Merged pbx3 **#78** · api **#24** · spa **#26**.
+- [x] **AMI console noise + Home pulse churn (2026-08-24):** `manager.conf` `displayconnects=no` (needs **Asterisk restart**, not only manager reload); Home pulse live TTL **45s**; SPA pauses pulse poll when tab hidden; tenant edit no longer sets topbar tenant chip (heading only).
+
+- [x] **Pre-release safety debt 1–16 (2026-08-09):** Code + tests in product repos. ChanSpy desk + unattended shortcode pack green. Checklist: **`PRE_RELEASE_SAFETY_DEBT.md`**.
+
+- [x] **Pre-release go smoke — golden (2026-08-09):** Dial + SPA login + fleet DID `441924910444` (Peer SIPp → SBC → `dhbm8x`/`1000`). Bzy optional.
+- [x] **Tenant delete data integrity T1–T5 (2026-08-10):** Wipe-preflight; mesh prune; park cleanup; `pbx3:tenant-orphan-audit`; `pbx3:tenant-wipe-list-check`. Spec: **`TENANT_DELETE_DATA_INTEGRITY.md`**. Lab: **`TENANT_WIPE_AND_EXT_LEN_LAB.md`** §1. Open later: **T6** DID policy, **T7** Class B, **T8** FK.
+
+- [x] **Enforce tenant `ext_len` (2026-08-10 #4c):** Default **3**, max **5**, allowed **3–5** (amended **2026-09-26**; was 2–5). No mixed-length extension pkeys. GenAst PrefixDial fixed remainder; UK seed `_0XXX. _00XX.`. Spec: **`TENANT_SHORT_DIAL_REQUIREMENTS.md`** §3.8 / Q15 / **§3.8.1**. Lab: **`TENANT_WIPE_AND_EXT_LEN_LAB.md`** §2. **Amended 2026-08-28:** OutRoute min match floor **≥ 3** (previous PBX), not `> ext_len`.
+
+- [x] **Fleet trunk Create vs Edit (2026-08-10; Egress surface 2026-09-03):** No Create on fleet (SPA hide + API 403); Egress/EgressFailover narrow edit (transform + Caller ID / In prefix / Device recording / Call progress / cname / description); peer identity + Privileged/Match hidden; Delete + Active=NO blocked. Solo unchanged. Lock: **`FLEET_TRUNK_PEERING_DECISION.md`** §4.3.1.
+
+- [x] **Workingdocs hygiene — product vs agent session (done 2026-08-09):** Curate in-repo; quarantine session handoffs. Private **`aelintra/pbx3-ops`**. **Light peel same day:** research/audits/tippy lab → **`pbx3-ops/devdocs/`**; active requirements stay in product. Cross-link: **`OPEN_SOURCE_GITHUB_SETUP.md`** · **`workingdocs/README.md`**.
+
+- [x] **Apache-2.0 `LICENSE` on product repos (suggested #2, done 2026-08-09):** Clean Apache License 2.0 root `LICENSE` on **`pbx3`**, **`pbx3api`**, **`pbx3spa`**, **`pbx3cagi`**, **`pbx3sbc`**, **`pbx3sbc-admin`** (removed mistaken httpd subcomponents appendix). Packaging: `debian/copyright` / composer / `package.json` license fields. Copyright owner **Aelintra Telecom Limited**. See **`OPEN_SOURCE_GITHUB_SETUP.md`**.
+
+- [x] **Customer migrate ETL → separate Aelintra repo (2026-08-08/09):** Private offline-migrate repo. **v2 offline** (`bin/migrate-offline.py`) is primary; v1 on-host for parity. Fixtures: `~/GiT/nonGitStuff/` site backups (ops). **Next:** more v2 fixture tests; then product **strip** (#3). Lab/tip detail: **`~/GiT/pbx3-ops/TODO_OPS.md`**.
+
+- [x] **Strip customer-migrate tooling from pbx3 (suggested #3, done 2026-08-09):** Removed stock migrate entrypoints; kept idempotent **`sqlite_normalize_cluster_to_shortuid.sql`**. Private ETL owns migrate SQL/PHP. Heritage strings scrubbed 2026-08-09.
+
+- [x] **Lab / install automation — D1 (2026-08-17):** Control + home wrapper + catalog pick + Sanctum + Fleet **lab green** on reverted snapshots (`install-home-host.sh` proven). Spec: **`FLEET_TRYIT_DEPLOYMENT_REQUIREMENTS.md`** § UX bar. MkDocs: **`installation/install-lab-*.md`**.
+- [x] **D1 MkDocs re-walk (2026-08-18):** control re-run + clean home install + Vite catalog + Fleet register + Sanctum + probe **lab green**. **pbx3** still private — rsync fallback in Lab MkDocs. Empty SBC URL skip on control installer.
+- [x] **Lab SBC + ARM CAGI (2026-08-18):** amd64 edge reinstall + Provision edge + Egress; ARM home compiles CAGI on-guest (`pbx3cagi.arm64`).
+- [x] **Lab SIP / Provision edge (2026-08-17):** amd64 SBC + Gatekeeper provision → setid; home Egress seeded; egress qualify **Avail**; F2B jail + auto-whitelist on provision; **registerDomain** on provision-edge (Domain Routes).
+- [x] **#5 umbrella closed for now (2026-08-19):** engineering for 5a–5c / 5e–5k done or superseded; **#5d** later out. Residual = soak / more testing, not more #5 features.
+- [x] **#4 umbrella closed for now (2026-08-19):** 4a–4d green; F7–F9 engineering done; F1–F4 lab-smoke satisfied with install path (#5). Residual: optional F6 / N* crumbs; soak testing.
+
+- [x] **Fleet service token — mint once, never re-type (#5g, 2026-08-19):** One token from control; same env/paste path lab + cloud; SBC admin Enter-to-skip removed.
+
+- [x] **Lab home installer — fleet `.env` + Egress seed (#5h, 2026-08-19):** **`install-home-host.sh`**: newline-safe **`home_set_env_kv`**; **`seed-fleet-egress-trunk.sh`** in **`pbx3/scripts/`** + deb; **`link-asterisk-configs.sh`** + GenAst stubs; require **`PBX3_SBC_EGRESS_HOST`** when fleet token set; post-install verify; **`PBX3_CLEAN_INSTALL=1`**. MkDocs **`install-lab-home.md`**. Recovery runbook retained for manual fix on pre-fix VMs.
+- [x] **pbx3api installer — Artisan `make()` null / composer scripts (#5l — 2026-10-20):** Clean lab home (Symfony **console 7.4.x**): root `composer install` → lazy `ContainerCommandLoader` never `setLaravel` → `make() on null`. **Fix:** installer `composer install --no-scripts` + `scripts/ensure-console-command-loader.php` (also `post-autoload-dump`); `package:discover`/migrate as **www-data**. Merged api **#29**.
+- [x] **Fleet Register — probe node for KSUID (#5m — 2026-10-20):** Paste `api_base_url` → Gatekeeper `POST /api/v1/instances/probe-identity` → home `GET /fleet/identity` (fleet token) → SPA prefills id/fqdn/label. Merged api **#29** · pbx3 **#90** · spa **#36**.
+- [x] **Concurrency SPA UI follow-on (2026-10-20):** Hide tenant/instance **VoIP max** / tenant **ChanMax**; tenant **Max in/out**; split `tt_help_core` instance vs `tenant_maxin`/`tenant_maxout`. Merged spa **#37** · pbx3 **#91**. CAGI enforcement **done** (cagi **#7** / **1.0.0-25**).
+- [x] **PHP CVE-2026-109618 / 109619 (2026-10-21):** Official critical RCE (FPM in scope). Package roll Ubuntu **`php8.3 …24.04.13`** / ondrej **8.4.27** — tips **TODO_OPS**. **`upload_progress=Off` locked permanent** (unused). Spec: **`PHP_SESSION_UPLOAD_PROGRESS_STOPGAP.md`**.
+
+- [x] **#4b/#4c lab procedures on golden (2026-08-10):** **`TENANT_WIPE_AND_EXT_LEN_LAB.md`** §1–§2 green (same-home prune; ext_len API + GenAst `_81XXX`).
+
+- [x] **Next `pbx3` floor — `session.upload_progress=Off` in deb (2026-10-29):** Shipped in **`0.0.6-11`** with SbcDomainRoute fixed-width digit patterns. Checklist: **`PHP_SESSION_UPLOAD_PROGRESS_STOPGAP.md`** § Next floor · **#6b**.
+
+- [x] **Roll API tip — Sanctum TOTP to fleet nodes (2026-08-08):** Done on lab fleet. Tip/host detail: **`~/GiT/pbx3-ops/TODO_OPS.md`**.
+
+- [x] **Tenant FQDN DNS + instance-only LE — SBC fleet (2026-08-06):** No tenant public **A** records; SPA → instance DNS; SIP domain → OpenSIPS setid. **Lock:** **`TLS_AND_CERTIFICATES.md` §0**. Option A multi-SAN remains solo/direct only.
+
+- [x] **Lab / demo SQLite anonymize (2026-08-12):** Stripped surnames from `ipphone.desc` — **Sirius** (all person-named exts); **golden** tenants **duns** / **ivory** only. Non-person labels left (MeetingRoom, fax, WebRTC, SIPp). Host backups under `db_database_dumps/pre-anonymize-*`. No product runbook yet.
+
+- [x] **Provisioning / 3pcerts — won't-do (2026-08-23; superseded 2026-09-08):** Edge-proxy shape + 3pcerts stayed won't-do. **Instance-local provisioner reopened** — see open **#23 / 0k**. Spec: **`PROVISIONING_SERVER_REQUIREMENTS.md`**.
+
+- [x] **Device table — lean residual (superseded 2026-08-25):** Full purge / won't-do closed the lean keepers track. See **#28** / Device templates purged; **`sqlite_device_drop.sql`**.
+
+- [x] **Control plane duplex / HA — won't-do (2026-08-11):** Management layer is binary (up/down). Gatekeeper stays a **single host**; calls continue per Rule 11 while Fleet mutate waits. Do **not** build duplex/active-active Gatekeeper. Ops: rebuild/restore + DNS/EIP discipline. Edge HA (SBC) remains a separate call-path track. Lock: **`CONTROL_HOST.md`** · **`TENANT_MOBILITY_FLEET_CONSOLE_DESIGN.md`** §2.5.1 · **`DESIGN_RULES.md`** Rule 11.
+
+- [x] **Tenant move — custom MOH media in export (2026-10-08):** `tenant:export` packs `{moh_root}/moh-{shortuid}/` (not system `moh/`); import restores + `moh reload`. Spec: **`TENANT_MOBILITY_FLEET_CONSOLE_DESIGN.md`** media table · MkDocs **`fleet/tenant-move`**. Branch **`feat/tenant-move-moh-media`** (pbx3api + docs).
+
+- [x] **Toll fraud / velocity — IRSF product close + CDR pack (2026-08-11):** SPA inactive hint + list title when `z_updater=velocity`; reactivate clears stamp; **`VelocityCdrPack`** / `pbx3:cdr-velocity-pack` (6 cases). Spec: **`FLEET_TOLL_FRAUD_VELOCITY_REQUIREMENTS.md`** · **`VELOCITY_CDR_PACK.md`**.
+
+- [x] **Toll fraud / velocity — WP0 ACT prove + WP3 fleet policy (2026-08-11):** Lab ACT green on golden **1199**; S3 `catalog/velocity-policy.json` + Gatekeeper `GET`/`PUT` + node pull/cache + SPA Fleet Velocity. Plan: **`FLEET_TOLL_FRAUD_VELOCITY_IMPLEMENTATION_PLAN.md`**.
+- [x] **Toll fraud / velocity — WP1 off-hours (2026-08-11):** `VelocityOrchestrator` + `VelocityOffHoursScanner` / clock; Gatekeeper `velocity_off_hours` mail; enable via fleet `detectors.off_hours` or `PBX3_OPS_VELOCITY_OFF_HOURS`.
+
+- [x] **High-risk dial block posture + CoS seed (2026-08-11):** Prevention = **PBX CoS** (`HR_UK070` / `HR_OFFSHORE`); velocity = detect/act; SBC = optional thin never-route later. Packs: `config/cos/highrisk-*-starter.dialplan`. Artisan **`pbx3:cos-highrisk-seed`**. Lock: **`HIGH_RISK_DIAL_BLOCK_POSTURE.md`**.
+
+- [x] **Toll fraud / velocity — standalone SKU — won't-do (2026-08-11):** Own repo + Go extract / installer cancelled — effort ≫ return. Fraud velocity stays **in-tree** (finish #8 remainder when designed). Spec § Future: **`FLEET_TOLL_FRAUD_VELOCITY_REQUIREMENTS.md`**.
+
+- [x] **Number dialect — paid Twilio inbound/outbound (2026-08-11):** Toliman↔Twilio both ways lab green (SBC Route-strip + public From/PAI host; Egress CLIP update without `default` tenant). Spec: **`NUMBER_DIALECT_REQUIREMENTS.md`** · wire: **`EGRESS_PLUS_E164_WIRE.md`**. CLI stays as-stored (no CLIP mangle). Follow-on: **§5.4** ops-authored profiles (no tip for recombination).
+
+- [x] **Solo inbound trunk transform (#0h slice — merged `main` 2026-11-12):** `trunks.inbound_transform` + overlay; CAGI `InNormalize`; GenAst `in-<pkey>`; API/SPA (solo; locked off fleet Egress). Merged pbx3 **#103** · api **#33** · cagi **#9** · spa **#41**. Lab smoke deferred until **new** lab trunk (not live DELTA/Brindley). Remaining 0h: fleet Peer dialect / §5.4.
+
+- [x] **SBC management access / Filament lockdown (2026-09-26):** UFW **443** allowlist panel shipped (**pbx3sbc-admin `c772714`** · **pbx3sbc `8690a16`**); tip on cloud SBC. Spec: **`pbx3-directory/docs/SBC_MANAGEMENT_ACCESS_REQUIREMENTS.md`**.
+
+- [x] **Seed outbound US dialplan / wire (O4) — lab (2026-08-11):** Toliman US call chain green (Egress transform `011:+ 1:+1`; Twilio in/out). UK `_0XXX. _00XX.` already shipped (#4c). Product US `globals.default_outbound_dialplan` auto-seed pack still optional. Specs: **`EGRESS_PLUS_E164_WIRE.md`**, **`SEED_OUTBOUND_ON_TENANT_CREATE.md`**.
+
+- [x] **Instance SIP logging (2026-08-11):** Session-armed SIP text (PJSIP-filtered) + JSONL; SPA arm/disarm; S3 **`sip-text` / `sip-pcap`**. Package **`0.0.5-5`** rolled golden/bzy/Toliman; API tip; S3 sip-text ship green. Spec: **`HOME_SIP_LOGGING_REQUIREMENTS.md`**.
+
+- [x] **Fleet hop-1 DID authorship lock (2026-08-11):** Retarget only via Fleet Allocate/reassign → project. Spec: **`pbx3-directory/docs/FLEET_DID_HOP1_LOCK.md`**. SBC deny + Fleet badge/redirect; SPA catalog-intent + **Repair SBC domain**. **#33 done:** block allocate + DID reconcile drift / Apply.
+
+- [x] **Fleet domain→setid SBC lock (2026-08-11 #34):** `fleet=domain` stamp on register/repoint; DomainPolicy + Domain Routes no-offer; reconcile `missing_fleet_tag`. Spec: **`pbx3-directory/docs/FLEET_DOMAIN_SETID_LOCK.md`**.
+
+- [x] **SBC site timezone at install (2026-08-26):** `pbx3sbc-admin/install.sh` prompt / `--site-timezone` → `PBX3_SBC_SITE_TIMEZONE`. Default host `/etc/timezone`. No OS `timedatectl`. Optional later: Filament change-later.
+
+- [x] **TOTP 2FA — SBC Filament (2026-08-07):** Lab green SBC; **`main`**. Spec: **`pbx3sbc-admin/workingdocs/TOTP_2FA_SBC.md`**.
+
+- [x] **TOTP 2FA — instance SPA / Sanctum (2026-08-07):** Opt-in MFA on **`main`**. Spec: **`TOTP_2FA_REQUIREMENTS.md`**.
+
+- [x] **TOTP 2FA — Fleet Gatekeeper G1–G4 (2026-08-07):** Lab green. Spec: **`FLEET_GATEKEEPER_TOTP_REQUIREMENTS.md`**. **G5** won't-do for now (2026-08-12) — single fleet-admin ops; tighten later if multi-user.
+
+- [x] **SBC Fail2ban — fleet home auto-whitelist (#5e — 2026-08-19):** `FleetNodeProvisioner` upserts on Provision edge; retires fleet-home rows on Decom + stale IP on re-provision; Gatekeeper calls SBC `retire-node-whitelist`.
+
+- [x] **SBC Fail2ban — Blacklist + auto-promote (2026-10-14):** Filament **Blacklist** (nav peer to Whitelist) + iptables `PBX3SBC-BLACKLIST` DROP sync; lifetime ban stats; threshold (default 10; 0=off); Status Ban permanently + Manual Ban Livewire fix. Lock: **`pbx3sbc-admin/workingdocs/FAIL2BAN_PERMANENT_BLACKLIST_REQUIREMENTS.md`**. Merged pbx3sbc-admin **#3** · pbx3sbc **#13**.
+
+- [x] **Fleet Instances — Remove after Decom (#5f, 2026-08-19):** Gatekeeper `POST …/remove` + Fleet SPA **Remove** on decommissioned rows; S3 meta/backups kept.
+
+- [x] **Fleet Instances — catalog referential integrity (#5i — 2026-08-19):** Gatekeeper blocks Decom / `status=decommissioned` while active tenants remain (`blocking_tenants` on **422**); SPA mirrors. RESTRICT not cascade; decommissioned tenant meta = audit OK. MkDocs **`fleet/decommission-instance`** Step 1.
+
+- [x] **Fleet home Commit reload / Egress REGISTER (#5j — closed 2026-08-19):** Lab **`.31`**: Commit with active **101↔102** call **OK**; **#5j-b** not repro’d. **#5j-a** Egress log = REGISTER before phone endpoint in Asterisk (pre–first-Commit / bad username). Lock: **`FLEET_COMMIT_RELOAD_REQUIREMENTS.md`**. Adopt doc: Commit before aim phones at SBC.
+
+- [x] **OSS org + repo registry:** **done (2026-09-28)** — **`pbx3-oss`**; product+SBC public; ops/ETL/sipplabs stay Aelintra. Record: **`~/GiT/pbx3-ops/devdocs/oss-move/OSS_ORG_TRANSFER_PLAN.md`**. Parent: **`OPEN_SOURCE_GITHUB_SETUP.md`** · **`REPOS_AND_RELEASES.md`**.
+- [x] **S6.2 SPA Pages:** **done (2026-09-28)** — **`app.pbx3.com`**; shared SPA; catalog CORS + runtime catalog switch; install guides baked.
+
+- [x] **pbx3cagi refactor Phases 0–3.2 (2026-07):** Harness, dead code, call-context structs, command table, SQLite extract, init, session pointer, AGI wrapper — on **`main`**. Remaining optional structure = **#10 Phase 4**. Spec: **`pbx3cagi/workingdocs/REFACTOR_PLAN.md`** · contract **`AST_CONFIG_GENERATOR_SUBPROJECT.md`** §5.
+
+- [x] **pjsipuser / Device.sipiaxfriend — deprecated (2026-08-23):** Not used by GenAst (tmpl + `pjsip_overlay`). API no longer copies or accepts updates; columns/seed kept until a later schema drop.
+
+- [x] **Extensions edit panel — Behaviour (was Runtime) (2026-08-26):** Closed. CFIM / CFBS / ring delay are editable under **Behaviour**; Save → `PUT …/runtime`. Live IP/RTT stay on Extensions list (not edit). Polish note: **`pbx3spa/workingdocs/PANEL_POLISH_2026-07-18.md`**.
+
+- [x] **Inbound route panels — SWOCLIP create parity (2026-08-26):** Create exposes **SWOCLIP** default **YES** (DB true); edit already had it.
+
+- [x] **pbx3cagi — `maxin` / `maxout` call counters (2026-10-21):** Merged cagi **#7** → **`main`** / package **1.0.0-25**; tipped lab **`.31`**. Soak: tenant `maxout=1` + held `GROUP(pbx3tout)` → second OutRoute **Busy** + `PBX3_CONCUR_LIMIT`. Lock: **`CALL_CONCURRENCY_LIMITS_REQUIREMENTS.md`**. SPA UI/help **done** (spa **#37** · pbx3 **#91**).
+
+- [x] **SPA session timeout (Instance Globals `sessiontimout`) (2026-08-26):** Idle auto-logout honours **`GET sysglobals.sessiontimout`** (seconds; default **600** = 10 min). Build env `VITE_AUTO_LOGOUT_MINUTES` remains fallback before globals load / fleet-only. See **`pbx3spa/workingdocs/AUTH_PATTERNS.md`** §6.
+
+- [x] **tt_help_core cleanup — unreferenced rows (final pass, 2026-08-26):** Pruned **233** legacy PBX rows from `sqlite_message.sql` (**190** SPA-wired remain). Audit script `--prune` + `FormTimezoneSelect` / `helpPkeys.js` coverage. Report: **`pbx3spa/workingdocs/HELP_UNREFERENCED_IN_SPA.md`**.
+
+- [x] **SPA field help — exposed batch (2026-08-26):** Missing-pkey + empty-htext worklists **0 actionable** (`FIELD_HELP_MISSING_PKEYS_EXPOSED.md`, `FIELD_HELP_EMPTY_HTEXT_EXPOSED.md`). Hide-help on self-explanatory fields; help rows + wiring (`formHelpPkey.js`); day/holiday timer create panels match edit. Optional follow-up: **23** dynamic `help-pkey` wiring noise (IVR, tenant advanced, firewall, route profile lines).
+
+---
+
 ## Closed items (2026-08-06 reconcile)
 
 - [x] **Dial cohort / Site Group — RELEASE STOPPER (lab green 2026-08-06):** C0–C6 on **`main`**. Spec **`DIAL_COHORT_REQUIREMENTS.md`**. MkDocs **`fleet/site-groups`**. Slice D shortuid usrloc repair kept as PAI-CLIP fallback.
