@@ -366,6 +366,11 @@ echo running setip to resolve IP addresses
 # Remove the systemd unit so it is not loaded at boot (setip is run once by the installer only)
 systemctl disable debsetlan.service 2>/dev/null || true
 rm -f /etc/systemd/system/debsetlan.service
+# Re-apply globals.staticipv4 /32 after reboot (runtime ip addr add is not persisted by netplan).
+if [ -f /etc/systemd/system/pbx3-staticipv4.service ]; then
+	systemctl daemon-reload 2>/dev/null || true
+	systemctl enable pbx3-staticipv4.service 2>/dev/null || true
+fi
 systemctl daemon-reload 2>/dev/null || true
 
 # F2b setup — Ubuntu 24.04 LTS (jail.d fragments; banaction=ufw; do not symlink jail.local)

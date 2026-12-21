@@ -9,12 +9,14 @@ The pbx3 package **Depends** on **php-cli** and **php-sqlite3** (see debian/cont
 ## setip (no systemd)
 
 - **setip** is run **once** by the installer (`php utilities/setip.php`). There is no debsetlan.service; the installer disables/removes it if present. setip uses NetHelperClass (and DbClass for `globals.staticipv4`).
+- **apply-staticipv4.php** adds or removes the secondary **`staticipv4/32`** on Save/Commit (`--old`/`--new`) and re-adds it at boot (`--sync` via `pbx3-staticipv4.service`).
 
 ## PHP scripts and what they need
 
 | Script | Used by | Purpose | PHP modules (minimal) |
 |--------|---------|---------|------------------------|
 | **php/utilities/setip.php** | installer | Network detection, shorewall/fail2ban/Asterisk/localnet, /etc/issue | php-cli, php-sqlite3 (NetHelper → DbClass) |
+| **php/utilities/apply-staticipv4.php** | API Save/Commit, `pbx3-staticipv4.service` | Add/remove secondary `staticipv4/32` | php-cli, php-sqlite3 (`--sync`) |
 | **php/utilities/genbashconfig.php** | installer (optional), manual | Rebuild `scripts/bashconfig` from `config.php` | none (core only) |
 | **php/config.php** | genbashconfig, other PHP | Source of truth for paths; only `define()` | none |
 | **php/utilities/runAstGen.php** | genAst.sh | Generate Asterisk config from DB | likely DbClass, GenClass → need **php-sqlite3** (and whatever the classes use) |

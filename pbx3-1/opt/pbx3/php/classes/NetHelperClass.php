@@ -121,22 +121,14 @@ public function set_staticIPV4($oldIp, $newIp) {
 		return -1;
 	}
 
-	if (!empty($oldIp)) { 	
-		$this->helper->request_syscmd ("ip a delete $oldIp/32 dev " . $this->interfaceName);
-	}
-/* network commands
-	$this->helper->request_syscmd ("rm /etc/network/if-up.d" . SYSPREFIX . "_staticipV4");
-*/
-	if (!empty($newIp)) { 
-		sleep(1);
-		$this->helper->request_syscmd ("ip a add $newIp dev " .  $this->interfaceName);
-/* network commands
-		$this->helper->request_syscmd ("echo '#!/bin/bash' > /etc/network/if-up.d" . SYSPREFIX . "_staticipV4");
-		$ipcmd = "ip a add $newIp dev " . $this->interfaceName;
-		$this->helper->request_syscmd ("echo $ipcmd >> /etc/network/if-up.d" . SYSPREFIX . "_staticipV4");
-		$this->helper->request_syscmd ("chmod +x  /etc/network/if-up.d" . SYSPREFIX . "_staticipV4");
-*/
-	}
+	$old = is_string($oldIp) ? trim($oldIp) : '';
+	$new = is_string($newIp) ? trim($newIp) : '';
+	$script = UTILITIES . '/apply-staticipv4.php';
+	$this->helper->request_syscmd(
+		'/usr/bin/php ' . escapeshellarg($script)
+		. ' --old ' . escapeshellarg($old)
+		. ' --new ' . escapeshellarg($new)
+	);
 	$this->helper->commitOn();
 	return;
 }

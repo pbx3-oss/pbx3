@@ -10,6 +10,13 @@ date --iso-8601=minutes > "$SYSPATH/.install-date"
 if [ -d "$SYSPATH/scripts" ]; then
 	chmod 755 "$SYSPATH/scripts"/*.sh 2>/dev/null || true
 fi
+chmod 755 "$SYSPATH/php/utilities/apply-staticipv4.php" 2>/dev/null || true
+
+# Restore secondary Static IPv4 after reboot (sail65 debsetlan equivalent; setip stays install-once).
+if [ -f /etc/systemd/system/pbx3-staticipv4.service ]; then
+	systemctl daemon-reload 2>/dev/null || true
+	systemctl enable pbx3-staticipv4.service 2>/dev/null || true
+fi
 
 # MOH/backups: PHP + nginx multipart floor (50M). No-op until php-fpm/nginx api site exist.
 if [ -x "$SYSPATH/scripts/apply-api-upload-limits.sh" ]; then
