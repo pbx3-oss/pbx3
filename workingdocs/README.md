@@ -1,6 +1,6 @@
 # workingdocs
 
-**AI:** Session state is private — start at **`~/GiT/pbx3-ops/AGENT_HANDOFF.md`** (§ Next agent session notes) → this folder’s **`TODO.md`** → **`~/GiT/pbx3-ops/TODO_OPS.md`** → **`~/GiT/pbx3-ops/SESSION_HANDOFF.md`** (top Session end only).
+**AI:** Session state is private — start at **`~/GiT/pbx3-ops/AGENT_HANDOFF.md`** (current notes) → this folder’s **`TODO.md`** (open only) → **`~/GiT/pbx3-ops/TODO_OPS.md`** → **`~/GiT/pbx3-ops/SESSION_HANDOFF.md`** (top Session end only). Do not read archives for onboarding.
 
 Product stub: **`AGENT_HANDOFF.md`** (behavior + read-order + permanent reference). Do not put tip/host gossip in public **`TODO.md`**.
 
