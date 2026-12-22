@@ -48,7 +48,8 @@
 37. **Audio transcription (pluggable)** — provider interface; choose backend. Potential first-out: **Pharma / PV**. **`AUDIO_TRANSCRIPTION_REQUIREMENTS.md`** · **`VOICEMAIL_ARCHIVE_REQUIREMENTS.md`** · **0l**.  
 38. **Instance API security — industry review** — **should-do / not scheduled (2026-10-04):** baseline (Sanctum + abilities + cluster scope + opt-in TOTP + HTTPS + fail2ban badbots) is mid-tier OK; backlog vs best practice: login/2FA rate-limit, token TTL/rotation, MFA-required for admins, optional `:44300` IP allowlist (SPA tradeoff), BFF/cookie later. Spec: **`INSTANCE_API_SECURITY_REVIEW.md`**. Not first-out.
 39. **OSS bug reporting — email fallback (#0t)** — operator creates dedicated address; publish as fallback beside GitHub Issues on **`pbx3-oss`**. Not a helpdesk substitute.
-40. **Singleton WebRTC — ICE host-map audio proof (#0u)** — lab test **as shipped** on **`.148`**; green → keep; red → reconsider `stunaddr`. **`WEBRTC_WSS_LAB.md`**.
+40. **Singleton WebRTC — ICE host-map audio proof (#0u)** — lab test **as shipped** on **`.148`**; green → keep; red → reconsider `stunaddr`. **`WEBRTC_WSS_LAB.md`**.  
+0ab. **Home CDR load metrics** — daily load graph, max concurrent, arrival/departure on Instance **Home**. No separate pbx3 Dashboard (sail65 `sarksplash` → Home). Spec: **`HOME_CDR_LOAD_REQUIREMENTS.md`**. Not scheduled.
 
 **SIPp lab work** (pack teardown, traffic profiles, soak) lives in **[aelintra/sipplabs](https://github.com/aelintra/sipplabs)** `workingdocs/TODO.md` — not here.
 
@@ -161,6 +162,8 @@
   - [ ] Network → SMTP — Auth password (+ Auth user)
   - [ ] Tenants → Create — Advanced — Spy pass / Sys pass
   - [ ] Tenants → Edit — Advanced — Spy pass / Sys pass
+
+- [ ] **Home CDR load metrics (#0ab — locked 2026-12-21, not scheduled):** Daily load graph, max concurrent, arrival/departure on **Home**. Keep existing 24h volume / outcomes / dest; do not add a Dashboard panel. Spec: **`HOME_CDR_LOAD_REQUIREMENTS.md`**.
 
 - [ ] **SPA hygiene (deferred — after S8 / R1 / core panels):** Route lazy-loading + shared list/detail patterns later.
 
