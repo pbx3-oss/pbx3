@@ -170,6 +170,12 @@ INBOUND_XFORM_APPLY="$SYSPATH/scripts/apply-sqlite-add-inbound-transform.sh"
 if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$INBOUND_XFORM_APPLY" ]; then
 	sh "$INBOUND_XFORM_APPLY" /opt/pbx3/db/sqlite.db >/dev/null 2>&1 || true
 fi
+
+# 0z MixMonitor-only: canonical callrecord_1 tokens + help.
+CALLRECORD_0Z="$SYSPATH/db/db_sql/sqlite_update_0z_callrecord.sql"
+if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$CALLRECORD_0Z" ] && command -v sqlite3 >/dev/null 2>&1; then
+	sqlite3 /opt/pbx3/db/sqlite.db < "$CALLRECORD_0Z" >/dev/null 2>&1 || true
+fi
 if [ -f /opt/pbx3/db/sqlite.db ] && command -v sqlite3 >/dev/null 2>&1; then
 	sqlite3 /opt/pbx3/db/sqlite.db <<'EOF' >/dev/null 2>&1 || true
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('caller_timeout','Caller Max Wait','Absolute maximum seconds a caller may wait in this queue (Asterisk Queue() application timeout). When it expires the call leaves the queue and follows Outcome. Leave blank (or 0) for unlimited wait — typical for true ACD. Ring-group style queues usually set this and an Outcome for unanswered calls. Separate from Agent Ring Timeout, which only controls how long each member rings per attempt.');

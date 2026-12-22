@@ -15,7 +15,7 @@ INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('callbackto',
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('callerid','Outbound Caller ID','Usually you can leave this field blank and the endpoint will automatically send its extension CLID.  However if, for example, you want to send a DDI then you can set it here.  Internal calls will always use the phone''s extension CLID');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('callmax','Call Max','The maximum number of concurrent calls allowed for this extension.  Once the extension has Call Max calls running, no further calls will be started until the number falls below Call Max.');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('callprogress','Call Progress?','Force an early ringback tone.');
-INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('callrecord_1','Call Recording Default','Set the global recording preferences you want. This can be overridden at the individual call group or extension.');
+INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('callrecord_1','Call Recording Default','Tenant default for MixMonitor call recording: None, Inbound, Outbound, or Both. Extensions and queues can override this with their own recording setting.');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('cellphone','Cellphone Twin','Here you can enter a cellphone number to be the twin of this extension.  You can then turn twinning on and off.  When twinning is active, calls to the extension will also ring the cell.');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('celltwin','Enable Cell Twinning','Turn cell twinning on/off');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('cfbs','Call Forward Busy','When this is set calls to this extension will be forwarded on busy.  However, most multi-line SIP phones will almost never actually give back a busy signal unless you disable call-waiting in the phone. Calls to this extension from a ring group will usually still ring the extension.  You can change this behaviour by changing the parameters in the individual ring groups. You can also set/unset this feature from the phone with *22*{number}.');
@@ -46,14 +46,7 @@ INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('desc','User'
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('description','Description','Freeform description string');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('device','Device','Extension type only: General SIP, WebRTC, or MAILBOX. Handset brand/model come from SIP registration harvest (device vendor / device model), not this field. MAC address is optional inventory and does not set the type.');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('macaddr','MAC address','Optional desk inventory note (best effort). Not used to detect phone brand or model — that comes from the phone''s SIP User-Agent when it registers. Clear or edit anytime; uniqueness is for hygiene only.');
-INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('devicerec','RecOpts','Recording options for this object. Recording options can be one of the following:-
-default - use the value set in Globals
-None - Do not record for this endpoint
-Inbound - Record inbound calls
-Outbound - Record outbound calls
-Both - Record both inbound and Outbound
-
-The list of available options will vary depending upon the object you are working with.');
+INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('devicerec','RecOpts','Recording options for this extension or queue. default uses the tenant Call recording default. None does not record. Inbound, Outbound, and Both record those directions. The list of available options varies by object. Trunks and inbound routes do not use this setting.');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('devtech','Template Type','This is the Template type.  Type can be ''SIP'' (for a regular phone stream), ''Descriptor'' (for a reuseable component like a common provisioning block) or ''BLF Template'' (for a recursive BLF block)');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('dialplan','Dialplan','Route dialplan.  The dialplan consists of the set of numbers and number patterns that this route will be sensitive to. (e.g. _0XXX. 100 _XXXXX)   Arguments are separated by whitespace.');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('dialprefix','Dial prefix','2–4 digit prefix local to this tenant. Dial prefix then the remote extension (digits only). Example: prefix 81 + extension 1000 → dial 811000. Feature codes (*…) stay local — not after a prefix.');

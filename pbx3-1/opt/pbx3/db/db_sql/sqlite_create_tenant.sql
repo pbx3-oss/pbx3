@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS cluster (
     "allow_hash_xfer"  TEXT DEFAULT 'enabled',                 -- Allow asterisk non-SIP xfer
     "blind_busy" TEXT,                     -- blind transfer busy bounce
     "bounce_alert" TEXT,
-    "callrecord_1" TEXT DEFAULT 'None',      -- alertinfo string for blind transfer bounce
+    "callrecord_1" TEXT DEFAULT 'None',      -- MixMonitor default: None / Inbound / Outbound / Both
     "camp_on_q_onoff" TEXT,                  -- camp-on miniqueue enable
     "camp_on_q_opt" TEXT,                    -- camp-on miniqueue options
     "cfwdextern_rule" TEXT DEFAULT 'YES',    -- allow call forward to external numbers 

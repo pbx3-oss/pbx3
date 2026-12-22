@@ -98,8 +98,6 @@ define('ASTSHARE',                      '/usr/share/asterisk');
 define('ASTSPOOL',                      '/var/spool/asterisk');
 define('ASTLOGS',                       '/var/log/asterisk');
 define('MONITOR',			            ASTSPOOL . '/monitor/');
-define('MONOUT',		                ASTSPOOL . '/monout/');
-define('MONSTAGE',						ASTSPOOL . '/monstage/');
 define('CDR',						    ASTLOGS . '/cdr-csv/master.csv');
 define ('BACKUP',                       '/backup');
 define ('RECORDINGS',                   '/recordings');

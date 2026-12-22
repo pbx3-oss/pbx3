@@ -36,13 +36,12 @@
 
 - [ ] **Tenant API schema alignment**
   - [ ] `PUT /tenants/:id` accepts `spy_pass` and `syspass` as strings
-  - [ ] `monitor_out`, `monitor_stage`, `leasedhdtime` save successfully
+  - [ ] `callrecord_1` accepts `None` / `Inbound` / `Outbound` / `Both` (legacy `In` / `Out` still stored as the long tokens)
   - [ ] `GET /tenants/:id` returns expected persisted values/types
 
 - [ ] **SPA tenant views**
-  - [ ] Tenant Create shows Monitoring/Hot Desk section
-  - [ ] Tenant Detail shows Monitoring/Hot Desk section
-  - [ ] Save/reload round-trips `monitor_out`, `monitor_stage`, `leasedhdtime`
+  - [ ] Tenant Create/Detail omit Monitor path / hot-desk lease fields
+  - [ ] Call recording default shows None / Inbound / Outbound / Both
   - [ ] Advanced fields round-trip with updated types (`spy_pass`, `syspass`, `usemohcustom`, `emergency`)
 
 - [ ] **Sysglobals scope clarity**
