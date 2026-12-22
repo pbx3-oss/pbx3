@@ -1,0 +1,1 @@
+UPDATE tt_help_core SET displayname='Static IPv4', htext='Secondary address beside Local IP. Save adds or removes it as /32 on the host. Use Commit in the header to bind SIP. Leave blank to remove. After a change, point phones at the address they should register to.' WHERE pkey='staticipv4';

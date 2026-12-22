@@ -293,7 +293,7 @@ INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('smtpusetls',
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('source','Source','Source of the tooltip help (either CORE (from the PBX3 tt DB) or USER (from the user tt DB).');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('span','Span','The Span of your custom app... Your app can be included into the inbound call path, the outbound call path, both inbound and outbound or neither.  PBX3 will automatically generate the correct includes for you based upon the setting you choose here.');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('spypass','4-digit Spy Password','Password used to validate spy requests.');
-INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('staticipv4','Static IPV4 Address','Here you provide a static IP address that your PBX will run VoIP operations from.  PBX3 will always keep a dynamic IP (if DHCP is available) and a second static IP for operations.  This makes network changes less fraught because as long as there is a DHCP server running then PBX3 will get at least one IP after a restart.');
+INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('staticipv4','Static IPv4','Secondary address beside Local IP. Save adds or removes it as /32 on the host. Use Commit in the header to bind SIP. Leave blank to remove. After a change, point phones at the address they should register to.');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('strategy','Strategy','Whether to:
 1. select trunks in priority, i.e only select trunk 2 if trunk 1 is unavailable (*hunt*) 
 or 
