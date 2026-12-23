@@ -1,6 +1,6 @@
 # Recordings storage & search — design
 
-**Status:** Design (2026-07-07; amended — SQLite catalog, deletion §6.1, PCI §6.2–6.4 PSP handoff; **2026-08-26** install capability + tenant `rec_s3` opt-in; **2026-12-22** MixMonitor-only capture lock)  
+**Status:** Design (2026-07-07; amended — SQLite catalog, deletion §6.1, PCI §6.2–6.4 PSP handoff; **2026-08-26** install capability + tenant `rec_s3` opt-in; **2026-12-22** MixMonitor-only capture lock; **2026-12-23** queue `SetRecord` lookup key)  
 **Related:** **`IMPLEMENTATION_PLAN.md`** § Phase R1 / § Phase S7 · **`TENANT_MOBILITY_FLEET_CONSOLE_DESIGN.md`** §2.6 / §2.6.1 · **`DESIGN_RULES.md`** (Rule 1 fail-safe) · MkDocs **`fleet/recordings-s3-offload`** · **voicemail archive (parallel pattern):** **`../../workingdocs/VOICEMAIL_ARCHIVE_REQUIREMENTS.md`** (local spool + async S3; not native S3 / not ODBC-SQLite blobs)
 
 This document captures the agreed **shape** of call recordings storage and search: how the legacy system worked, what **Phase R1** shipped, and how **local archive offload** (R1.5) and **S3 offload** (S7) should extend it. It is written as durable history so implementers do not have to rediscover the reasoning.
@@ -14,6 +14,8 @@ This document captures the agreed **shape** of call recordings storage and searc
 PBX3 treats Asterisk **`Monitor` as gone**. Capture is **`MixMonitor` only**: one mixed wav. Do not keep a dual Monitor/MixMonitor path, in/out merge (`selmix` / `sox` mix), `monstage` / `monout` pipeline, or Monitor pause/resume. Pause/resume is unused; PCI already rejects pause-during-card-entry as insufficient (§6.4).
 
 **0z** work is three slices: (1) streamline the post-capture process, (2) SPA/API/generator surface, (3) CAGI `SetRecord` at call time. Who-gets-recorded stays `cluster.callrecord_1` (tenant default: `None` / `Inbound` / `Outbound` / `Both`) plus per-object `devicerec` on extensions and queues. Trunk and inbound-route `devicerec` are unused at runtime. Storage/S3 remains this document’s R1.5 / S7 plane.
+
+**Queue `SetRecord` lookup (locked 2026-12-23):** Queue AGI looks up `queue.devicerec` by queue **pkey**. After Ingress, `agi_extension` is that pkey. `agi_dnid` stays the originally dialled DID and is not the lookup key (Local originate can be `unknown`). Filename `{calledid}` may still use `agi_dnid`.
 
 **Capture:** `pbx3cagi` `SetRecord` / `MixMonitor` writes finished wav files to:
 
