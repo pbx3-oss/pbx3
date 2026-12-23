@@ -4,9 +4,6 @@
 #  timer
 * * * * * root php $UTILITIES/pbx3timer.php >/dev/null 2>&1 
 
-#  queue mover in ARC
-*/5 * * * * root perl $SCRIPTS/cronqmove.pl >/dev/null 2>&1
-
 #  spin off regression copies
 0 4 * * * root sh $SCRIPTS/spin.sh >/dev/null 2>&1
 
@@ -18,8 +15,10 @@
 
 # Call recordings offload + retention are handled by pbx3api (Phase R1.5):
 #   /etc/cron.d/pbx3-recordings  (pbx3:recordings-offload / pbx3:recordings-retain)
-# Legacy shell jobs (offload_simple.sh, agerecordings.sh, agegracerecordings.sh,
-# manageRecs.php) are retired — do not re-add them here.
+# MixMonitor writes finished wavs to /var/spool/asterisk/monitor/{tenant}/.
+# Legacy Monitor pipeline jobs (selmix, cronqmove.pl, offload_simple.sh,
+# agerecordings.sh, agegracerecordings.sh, manageRecs.php) are retired —
+# do not re-add them here.
 
 #fetch manufacturer MAC list once a week
 0 0 * * 0 root sh $SCRIPTS/getmaclist.sh

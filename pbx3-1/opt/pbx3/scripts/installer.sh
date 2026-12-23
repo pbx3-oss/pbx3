@@ -43,8 +43,8 @@ pbx3_ufw_profile() {
 
 
 #Copy Asterisk file fragments
-[ ! -e /var/spool/asterisk/monstage ] && mkdir -p /var/spool/asterisk/monstage
-[ ! -e /var/spool/asterisk/monout ] && mkdir -p /var/spool/asterisk/monout
+# MixMonitor spool (tenant subdirs created at capture time)
+[ ! -e /var/spool/asterisk/monitor ] && mkdir -p /var/spool/asterisk/monitor
 ##[ ! -e /usr/share/asterisk/moh-default ] && mkdir -p /usr/share/asterisk/moh-default
 [ ! -e $SYSPATH/bkup ] && mkdir -p $SYSPATH/bkup
 [ ! -e $SYSPATH/snap ] && mkdir -p $SYSPATH/snap

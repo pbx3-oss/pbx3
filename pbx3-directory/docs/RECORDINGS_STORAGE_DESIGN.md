@@ -1,6 +1,6 @@
 # Recordings storage & search — design
 
-**Status:** Design (2026-07-07; amended — SQLite catalog, deletion §6.1, PCI §6.2–6.4 PSP handoff; **2026-08-26** install capability + tenant `rec_s3` opt-in)  
+**Status:** Design (2026-07-07; amended — SQLite catalog, deletion §6.1, PCI §6.2–6.4 PSP handoff; **2026-08-26** install capability + tenant `rec_s3` opt-in; **2026-12-22** MixMonitor-only capture lock)  
 **Related:** **`IMPLEMENTATION_PLAN.md`** § Phase R1 / § Phase S7 · **`TENANT_MOBILITY_FLEET_CONSOLE_DESIGN.md`** §2.6 / §2.6.1 · **`DESIGN_RULES.md`** (Rule 1 fail-safe) · MkDocs **`fleet/recordings-s3-offload`** · **voicemail archive (parallel pattern):** **`../../workingdocs/VOICEMAIL_ARCHIVE_REQUIREMENTS.md`** (local spool + async S3; not native S3 / not ODBC-SQLite blobs)
 
 This document captures the agreed **shape** of call recordings storage and search: how the legacy system worked, what **Phase R1** shipped, and how **local archive offload** (R1.5) and **S3 offload** (S7) should extend it. It is written as durable history so implementers do not have to rediscover the reasoning.
@@ -9,19 +9,25 @@ This document captures the agreed **shape** of call recordings storage and searc
 
 ## 1. Current state (Phase R1 — shipped)
 
+### MixMonitor-only (locked 2026-12-22)
+
+PBX3 treats Asterisk **`Monitor` as gone**. Capture is **`MixMonitor` only**: one mixed wav. Do not keep a dual Monitor/MixMonitor path, in/out merge (`selmix` / `sox` mix), `monstage` / `monout` pipeline, or Monitor pause/resume. Pause/resume is unused; PCI already rejects pause-during-card-entry as insufficient (§6.4).
+
+**0z** work is three slices: (1) streamline the post-capture process, (2) SPA/API/generator surface, (3) CAGI `SetRecord` at call time. Who-gets-recorded stays `cluster.callrecord_1` (tenant default: `None` / `Inbound` / `Outbound` / `Both`) plus per-object `devicerec` on extensions and queues. Trunk and inbound-route `devicerec` are unused at runtime. Storage/S3 remains this document’s R1.5 / S7 plane.
+
 **Capture:** `pbx3cagi` `SetRecord` / `MixMonitor` writes finished wav files to:
 
 ```
 /var/spool/asterisk/monitor/{tenant_shortuid}/{filename}.wav
 ```
 
-**Filename convention** (regular call):
+**Filename convention** (regular and queue MixMonitor files):
 
 ```
 {epoch}-{tenant_shortuid}-{calledid}-{clid}.wav
 ```
 
-Queue calls may add `{queue}-{extension}` tokens or a `Qexec` prefix (unswept).
+The indexer still accepts legacy five-token `{queue}-{extension}` names and a `Qexec` prefix from older captures.
 
 **Operator UX:** `pbx3api` `RecordingIndexService` + `RecordingController` list/search/stream/download over the **SQLite catalog** (spool scan fallback). SPA **Recordings** panel: one list for local + S3-backed (`s3_only`) rows; **From / To / Tenant / Search** query `GET /recordings`; play/download stream local file or gatekeeper S3 proxy (spinner while fetching). Tenant column shows `cluster.pkey` (display name), not shortuid.
 
@@ -671,7 +677,7 @@ Record these for the next design review — do not block R1.5 kickoff on all ans
 | 3 | Search index | **Settled:** tenant-scoped SQLite `recordings` table; moves with miniDB | Manifest jsonl as optional DR export only |
 | 4 | Long-term `rec_mount` (customer NFS)? | **Support** for on-prem installs | Fleet-deprecated; S3 only |
 | 5 | Offload: move vs copy from spool? | **Move** (legacy `rsync --remove-source-files`) | Copy + spool retention for grace period |
-| 6 | Queue `Qexec` unswept files | Offload like regular wav; parser already flags `is_queue` | Separate sweep job |
+| 6 | Queue `Qexec` unswept files | **Settled 0z:** MixMonitor writes the same four-token name as regular calls; parser still flags leftover `Qexec` / five-token files | Separate sweep job |
 | 7 | Soft-delete recovery window | **Delete bin** + optional `deleted_at` tombstone (R1.5) | S3 versioning only (defer) |
 | 8 | S3 bucket for recordings | **Settled:** dedicated `PBX3_RECORDINGS_BUCKET` (§6.3) | Same org bucket as catalog (rejected — public catalog vs private recordings) |
 | 9 | Strict PCI card capture | **Settled:** third-party PSP handoff (§6.4); **S7+** | Pause/resume recording (rejected — insufficient for QSA) |
