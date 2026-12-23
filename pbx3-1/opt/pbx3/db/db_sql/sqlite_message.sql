@@ -93,6 +93,8 @@ INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('firewall_all
 **Comment** — Optional note shown in ufw status.
 
 Save writes the JSON allow-list; Apply runs the UFW baseline. Fleet SIP should stay limited to SBC IP(s). Port 80 is managed only by Let''s Encrypt scripts.');
+INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('fail2ban_asterisk_jail','Asterisk jail','Bans sources that fail SIP authentication. Package default is **off** so fleet homes do not ban the SBC. Turn **on** for solo / direct SIP. On a fleet member, leave it off unless this node accepts SIP from sources other than the SBC.');
+INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('fail2ban_whitelist','Whitelist','IPv4 addresses or CIDRs that Fail2ban must never ban. Localhost, the LAN, and multicast stay ignored automatically. Use this for office NATs, monitors, or trusted peers. SBC edge bans stay on the SBC admin panel.');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('greeting','Greeting Number','Greeting number that this IVR uses.');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('greetingnum','Number','The 4-digit greeting number');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('host','Host address','Enter the URL or the IP address of the target host (unless this host will register with you, in which case enter the string ''dynamic'')');

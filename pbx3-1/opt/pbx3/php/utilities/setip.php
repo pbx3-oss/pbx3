@@ -70,7 +70,12 @@ else {
 # Legacy Shorewall locals removed (UFW). Keep no-op for archaeology hosts until purged.
 	# (setip no longer writes /etc/shorewall/*)
 	
-	if ( file_exists( "/etc/fail2ban/jail.d/pbx3-jails.conf" ) ) {
+	$f2bCtl = (defined('SYSPATH') ? SYSPATH : '/opt/pbx3') . '/scripts/fail2ban-ctl.sh';
+	$lanCidrF2b = $netaddress . '/' . $cidr;
+	if ( is_executable( $f2bCtl ) && file_exists( "/etc/fail2ban/jail.d/pbx3-jails.conf" ) ) {
+		$f2bCmd = $f2bCtl . ' apply-ignoreip ' . escapeshellarg($lanCidrF2b) . ' > /dev/null 2>&1';
+		`$f2bCmd`;
+	} elseif ( file_exists( "/etc/fail2ban/jail.d/pbx3-jails.conf" ) ) {
 		`sed -i --follow-symlinks '/^ignoreip/c \ignoreip = 127.0.0.1 $netaddress\/$cidr 224.0.1.0\/24' /etc/fail2ban/jail.d/pbx3-jails.conf`;
 		`fail2ban-client reload > /dev/null 2>&1`;
 	} elseif ( file_exists( "/etc/fail2ban/jail.local" ) ) {

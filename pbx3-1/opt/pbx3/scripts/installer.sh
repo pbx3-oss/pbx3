@@ -391,6 +391,10 @@ fi
 if [ -f "$SYSPATH/etc/fail2ban/jail.d/pbx3-api.conf" ]; then
 	ln -sf "$SYSPATH/etc/fail2ban/jail.d/pbx3-api.conf" /etc/fail2ban/jail.d/pbx3-api.conf
 fi
+# Rebuild ignoreip from LAN + /etc/pbx3/fail2ban-ignoreip.extra (SPA whitelist).
+if [ -x "$SYSPATH/scripts/fail2ban-ctl.sh" ] && [ -e /etc/fail2ban/jail.d/pbx3-jails.conf ]; then
+	"$SYSPATH/scripts/fail2ban-ctl.sh" apply-ignoreip >/dev/null 2>&1 || true
+fi
 if command -v fail2ban-client >/dev/null 2>&1; then
 	if fail2ban-client -t >/dev/null 2>&1; then
 		fail2ban-client reload >/dev/null 2>&1 || systemctl reload fail2ban >/dev/null 2>&1 || true
