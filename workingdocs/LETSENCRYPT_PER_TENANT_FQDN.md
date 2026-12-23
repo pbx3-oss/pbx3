@@ -193,6 +193,8 @@ The existing **selection order** (**CERTIFICATES_PANEL_AND_API.md** §3) is: **(
 
 ## 9. Firewall FQDN inspection (iptables string match)
 
+**2026-12-23:** Shorewall INLINE is gone. Fleet does not inspect SIP payload. Solo/direct silent-drop inspect, when scheduled, is **`SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md`**. The name-list rules below remain the historical sail65 behaviour that lock restores.
+
 When **fqdninspect** is enabled, the firewall uses **iptables string matching** on inbound SIP (port 5060) so that only packets that contain the expected FQDN in the SIP payload (e.g. in Via or Contact, as `sip:<fqdn>`) are accepted. This reduces robo‑dialler / brute‑force attempts that don’t know the correct hostname. This only applies to **unencrypted** SIP (TCP/UDP 5060); TLS SIP is separate.
 
 ### 9.1 Shorewall INLINE FQDN format (single FQDN)

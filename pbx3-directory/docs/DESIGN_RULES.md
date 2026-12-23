@@ -393,7 +393,7 @@ Important, but situational — do not treat as the same bar as Rules 1–14.
 
 ## SIP FQDN obscurity vs public catalog
 
-**Context (legacy PBX3 posture):** For many deployments, **SIP ingress security** has relied on **packet inspection** of inbound INVITEs — Shorewall INLINE rules when **`globals.fqdninspect`** is YES match the expected hostname in the SIP payload (e.g. `sip:<fqdn>` on UDP/TCP **5060**). Operators have **not generally published** those dialable FQDNs; a passive observer could still learn names from **SIP on the wire** or from **DNS** (LE, phones), but the names were not advertised in marketing or public indexes.
+**Context (legacy PBX3 posture):** For many deployments, **SIP ingress security** has relied on **packet inspection** of inbound INVITEs — Shorewall INLINE rules when **`globals.fqdninspect`** is YES match the expected hostname in the SIP payload (e.g. `sip:<fqdn>` on UDP/TCP **5060**). Operators have **not generally published** those dialable FQDNs; a passive observer could still learn names from **SIP on the wire** or from **DNS** (LE, phones), but the names were not advertised in marketing or public indexes. **Fleet** homes no longer inspect SIP payload (SBC + UFW “5060 from SBC”). **Solo/direct** silent-drop hostname inspect is locked separately: **`pbx3/workingdocs/SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md`**.
 
 **This is a different layer from API security.** Sanctum on `:44300` protects **admin panels**. SIP URI inspection protects **telephony ingress**. A world-readable **`catalog/instance-index.json`** can weaken the **obscurity** leg of SIP defense without breaking Sanctum or `fqdninspect` themselves — it makes correct INVITE targets **cheaper to discover** (scrape JSON) than PCAP or blind scanning.
 
@@ -410,7 +410,7 @@ Important, but situational — do not treat as the same bar as Rules 1–14.
 4. **Do not conflate** “directory down” (Rule 3) with “hide SIP names” — break-glass **manual `api_base_url`** remains for operators who already know the node; that path does not require publishing names to the internet.
 5. **Registrar / onboarding** — document which FQDNs are written to catalog vs kept node-local only.
 
-**References:** **`pbx3/workingdocs/LETSENCRYPT_PER_TENANT_FQDN.md`** § `fqdninspect`; **`OPS_S3_RUNBOOK.md`** § 5.3 (confidentiality); **`IMPLEMENTATION_PLAN.md`** Phase D (private catalog + ACL).
+**References:** **`pbx3/workingdocs/LETSENCRYPT_PER_TENANT_FQDN.md`** § `fqdninspect`; **`pbx3/workingdocs/SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md`**; **`OPS_S3_RUNBOOK.md`** § 5.3 (confidentiality); **`IMPLEMENTATION_PLAN.md`** Phase D (private catalog + ACL).
 
 ---
 
