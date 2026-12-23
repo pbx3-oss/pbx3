@@ -371,6 +371,11 @@ if [ -f /etc/systemd/system/pbx3-staticipv4.service ]; then
 	systemctl daemon-reload 2>/dev/null || true
 	systemctl enable pbx3-staticipv4.service 2>/dev/null || true
 fi
+# Re-apply hostname + 127.0.1.1 after cloud-init manage_etc_hosts on cloned guests.
+if [ -f /etc/systemd/system/pbx3-hostname.service ]; then
+	systemctl daemon-reload 2>/dev/null || true
+	systemctl enable pbx3-hostname.service 2>/dev/null || true
+fi
 systemctl daemon-reload 2>/dev/null || true
 
 # F2b setup — Ubuntu 24.04 LTS (jail.d fragments; banaction=ufw; do not symlink jail.local)

@@ -249,7 +249,7 @@ Catalog row (`instance-index.json`) usually **persists** in S3 — onboard verif
 | `fetch-latest-instance-backup.sh` | Mac — `pbx3-directory/tools` | Download newest `backup.zip` → `pbx3bak.{epoch}.zip` |
 | `restore-backup-zip.sh` | Node — `/opt/pbx3/scripts` | Full restore from local zip + hostname sync + externip refresh |
 | `refresh-pjsip-externip.sh` | Node — `/opt/pbx3/scripts` | Rewrite `pjsip_transport.conf` `external_*` + Asterisk restart |
-| `sync-hostname-from-globals.sh` | Node — `/opt/pbx3/scripts` | OS hostname ← `globals.shortuid` (also called by restore) |
+| `sync-hostname-from-globals.sh` | Node — `/opt/pbx3/scripts` | OS hostname ← `globals.shortuid` and `127.0.1.1` in `/etc/hosts` (restore + `pbx3-hostname.service` after cloud-init) |
 | `onboard-fleet-instance.sh` | Mac — `pbx3-directory/tools` | IAM + `.env` + catalog + S3 smoke |
 | `reconcile-node-tenants.sh` | Mac — `pbx3-directory/tools` | Node `cluster` ↔ `tenants/*/meta` (lab / B′ guard) |
 | `pbx3:fleet-preflight` | Node — `php artisan` | Pass/fail fleet health checks |

@@ -1,0 +1,12 @@
+[Unit]
+Description=PBX3 hostname and /etc/hosts from globals.shortuid
+After=cloud-config.service
+Before=asterisk.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/pbx3/scripts/sync-hostname-from-globals.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
