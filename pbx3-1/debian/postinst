@@ -18,6 +18,12 @@ if [ -f /etc/systemd/system/pbx3-staticipv4.service ]; then
 	systemctl enable pbx3-staticipv4.service 2>/dev/null || true
 fi
 
+# Keep 127.0.1.1 mapped to globals.shortuid after cloud-init rewrites cloned guests.
+if [ -f /etc/systemd/system/pbx3-hostname.service ]; then
+	systemctl daemon-reload 2>/dev/null || true
+	systemctl enable pbx3-hostname.service 2>/dev/null || true
+fi
+
 # MOH/backups: PHP + nginx multipart floor (50M). No-op until php-fpm/nginx api site exist.
 if [ -x "$SYSPATH/scripts/apply-api-upload-limits.sh" ]; then
 	"$SYSPATH/scripts/apply-api-upload-limits.sh" >/dev/null 2>&1 || true
