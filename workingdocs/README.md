@@ -24,6 +24,7 @@ Product stub: **`AGENT_HANDOFF.md`** (behavior + read-order + permanent referenc
 | **Locked product / fleet** | Prefer **`pbx3-directory/docs/`** when fleet-wide | DESIGN_RULES, runbooks, dialect reqs |
 | **Feature plans (instance)** | This folder | TLS, short dial, time-based routing, test packs |
 | **Home firewall UFW** | `UFW_SHOREWALL_MIGRATION.md` | Shorewall EOL → UFW; fleet SIP from SBC only |
+| **Solo SIP hostname inspect** | `SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md` | Singleton UDP 5060 silent drop unless packet names our FQDN |
 | **Tenant CLID blacklist** | `CLID_BLACKLIST_REQUIREMENTS.md` | Greenfield; auth to mutate; not previous PBX ETL |
 | **Repos / releases** | **REPOS_AND_RELEASES.md** | Multi-repo policy |
 | **AI-assisted operator (OSS)** | **AI_ASSISTED_OPERATOR_REQUIREMENTS.md** | Agent kickoffs + human gates; MkDocs face |

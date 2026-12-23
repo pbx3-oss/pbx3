@@ -38,7 +38,7 @@ Replace **EOL Shorewall / Shorewall6** on the home (instance) with **UFW**, matc
 |---|------|
 | **F0** | Home host firewall product path = **UFW** (IPv4 + IPv6 via UFW dual-stack). |
 | **F1** | **Fleet install baseline is fixed and small** (default deny inbound; only the ports below). Not a free-form Shorewall dialect at install. |
-| **F2** | **`fqdninspect`:** retire as a live fleet security control. Panel/API may hide or no-op on fleet; solo/direct may keep a transitional period then drop. |
+| **F2** | **`fqdninspect`:** retire as a live **fleet** security control. Panel/API hide or no-op on fleet. **Solo/direct** hostname inspect is a separate lock: **`SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md`** (Firewall switch, default Off; UFW remains the source allow-list). |
 | **F3** | **RTP 10000–20000/udp** open to the world (RTP bypass + roaming phones). |
 | **F4** | **fail2ban** banaction moves from `shorewall` → **`ufw`**. |
 | **F5** | SPA Firewall panel columns (v1): **proto** (`tcp` \| `udp` \| `icmp` \| `all`), **port** (or range; N/A for icmp as needed), **source** (`any` / IP / CIDR), **comment**. No Shorewall ACTION/`$FW`/sport/origdest/**connrate**/Raw. LE `:80` may be managed/read-only. Install baseline does not depend on SPA. |
@@ -229,7 +229,7 @@ ETL **v2** drops `shorewall_blacklist` / `shorewall_whitelist` from `TABLE_MAP` 
 | # | Lock |
 |---|------|
 | **M1** | ETL does **not** recreate Shorewall rule files. Post-load firewall = **UFW profile baseline** on the target home (fleet or solo), same as greenfield. |
-| **M2** | Force or normalize **`globals.fqdninspect='NO'`** on migrate output (or document operator must turn off). Do **not** expect STRING inspection after UFW. Fleet customers get SIP safety from **SBC + “5060 from SBC”**; solo customers get **LAN/source allows + strong creds**. |
+| **M2** | Force or normalize **`globals.fqdninspect='NO'`** on migrate output. Do **not** auto-enable inspect from a sail65 YES. Fleet customers get SIP safety from **SBC + “5060 from SBC”**. Solo inspect stays Off until the operator turns the Firewall switch On (**`SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md` S11**). |
 | **M3** | **`sipflood`:** either map to a future UFW rate-limit (Phase 5) or force **`NO`** and drop Shorewall limit templates. Do not leave a YES that no longer applies any rules. |
 | **M4** | Drop `shorewall_blacklist` / `shorewall_whitelist` from ETL `TABLE_MAP` (or map into a documented UFW deny/allow sidecar **only if** fixtures show non-empty lists worth preserving). Sampled customer zips were empty — **default = drop**. |
 | **M5** | Custom host Shorewall rules are an **operator checklist** item (MkDocs migrate runbook): re-enter needed allows in the new Firewall SPA / UFW. No automatic dialect translator. |
@@ -247,7 +247,7 @@ ETL **v2** drops `shorewall_blacklist` / `shorewall_whitelist` from `TABLE_MAP` 
 ## 11. Non-goals
 
 - Replacing **EC2 security groups** or Shorewall on non-home roles unrelated to this track.
-- Porting STRING / `fqdninspect` onto UFW or nft (explicitly abandoned for fleet).
+- Porting STRING / `fqdninspect` onto UFW or nft **on fleet** (explicitly abandoned). Solo silent-drop inspect is **`SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md`**, not a UFW panel dialect.
 - Auto-translating arbitrary Shorewall rule text from customer hosts (not in backup).
 - firewalld.
 - Making the SPA a full nftables IDE.
