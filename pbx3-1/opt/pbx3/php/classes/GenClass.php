@@ -1418,7 +1418,7 @@ BANNEREND;
         //
 
         $displayglobals = array(
-            "abstimeout", "emergency", "language", "operator", "sysop", "syspass", "voipmax", "maxin"
+            "abstimeout", "emergency", "language", "syspass", "voipmax", "maxin"
         );
 
         $this->globals['language'] = ASTLANG;
@@ -1430,13 +1430,6 @@ BANNEREND;
                 break;
             }
         }
-    /**
-     * Placeholder to remember to fix operator
-     *
-     *			if (empty($this->globals['operator'])) {
-     *				$this->globals['operator'] = "100";
-     *			}
-     */
         $em = (string) ($this->globals['emergency'] ?? '');
         $this->globals['emergency'] = preg_replace('/\s*$/', "", preg_replace('/\s+/', " ", $em));
 
