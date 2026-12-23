@@ -48,7 +48,7 @@ Swapping upstream carrier ↔ Gamma ↔ Twilio (or UK ↔ US Peer set) should be
    - Gap list: NANP bare 10-digit seize, ops-authored profiles without tip ([`NUMBER_DIALECT_REQUIREMENTS.md`](NUMBER_DIALECT_REQUIREMENTS.md) §5.4), Phase-2 habit on SBC ([`NUMBER_WIRE_POLICY.md`](NUMBER_WIRE_POLICY.md)).
 
 2. **Transform (operator / migrate surfaces)**  
-   - previous PBX DiD → `+E.164` on migrate (lock #15 in `private offline migrate tool`) — done in tip when merged.  
+   - previous PBX DiD → `+E.164` on migrate (lock #15 in `private offline migrate tool`) — done in tip when merged. Solo migrate still needs carrier-trunk `inbound_transform` (fleet leaves it empty); mapping reminder is in private ETL `workingdocs/TODO.md`.  
    - Egress seed / tenant create: serving-country transform packs (UK / US) stay aligned with fleet wire.  
    - Document how Class / CLiD stay local while DiD face is canonical.
 
