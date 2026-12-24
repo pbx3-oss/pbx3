@@ -63,7 +63,8 @@ device=${3:-}
 valid_token "$endpoint" || { echo "invalid endpoint" >&2; exit 2; }
 
 template=$(pick_template "$action" "$device")
-cmd="pjsip send notify ${template} ${endpoint}"
+# Asterisk 20 CLI: pjsip send notify <type> endpoint <peer>
+cmd="pjsip send notify ${template} endpoint ${endpoint}"
 
 if [[ "${PBX3_NOTIFY_DRY_RUN:-}" == "1" ]]; then
 	echo "$cmd"
@@ -71,4 +72,8 @@ if [[ "${PBX3_NOTIFY_DRY_RUN:-}" == "1" ]]; then
 fi
 
 [[ -x "$AST" ]] || { echo "asterisk not executable" >&2; exit 1; }
-"$AST" -rx "$cmd"
+out=$("$AST" -rx "$cmd" 2>&1) || true
+printf '%s\n' "$out"
+if ! printf '%s\n' "$out" | grep -q 'Sending NOTIFY'; then
+	exit 1
+fi
