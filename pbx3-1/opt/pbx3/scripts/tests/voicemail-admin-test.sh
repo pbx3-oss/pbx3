@@ -52,6 +52,24 @@ expect 'delete keeps mailbox dir' test -d "$PBX3_VMAIL_SPOOL/ct1n2j/101"
 expect 'reset pin to mailbox number' grep -q '^101 => 101,Desk,,' "$PBX3_VMAIL_CONF"
 expect 'reset leaves other pin' grep -q '^102 => 102,Other,,' "$PBX3_VMAIL_CONF"
 
+"$CTL" set-pin ct1n2j 101 2468 >/dev/null
+expect 'set pin writes chosen digits' grep -q '^101 => 2468,Desk,,' "$PBX3_VMAIL_CONF"
+
+mkdir -p "$PBX3_VMAIL_SPOOL/ct1n2j/101/INBOX" "$PBX3_VMAIL_SPOOL/ct1n2j/101/Old"
+echo wav > "$PBX3_VMAIL_SPOOL/ct1n2j/101/INBOX/msg0000.wav"
+cat > "$PBX3_VMAIL_SPOOL/ct1n2j/101/INBOX/msg0000.txt" <<'EOF'
+callerid=Alice <100>
+origtime=1700000000
+duration=12
+EOF
+list=$("$CTL" list ct1n2j 101)
+expect 'list includes new inbox message' grep -q '"status":"new"' <<<"$list"
+"$CTL" mark-old ct1n2j 101 msg0000 >/dev/null
+expect 'mark-old moves wav' test -f "$PBX3_VMAIL_SPOOL/ct1n2j/101/Old/msg0000.wav"
+expect 'mark-old removes inbox wav' test ! -f "$PBX3_VMAIL_SPOOL/ct1n2j/101/INBOX/msg0000.wav"
+"$CTL" delete-msg ct1n2j 101 Old msg0000 >/dev/null
+expect 'delete-msg removes old wav' test ! -f "$PBX3_VMAIL_SPOOL/ct1n2j/101/Old/msg0000.wav"
+
 if "$CTL" reset-pin ct1n2j 999 >/dev/null 2>&1; then
 	echo "FAIL missing mailbox"
 	fail=$((fail + 1))
