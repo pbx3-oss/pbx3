@@ -1,6 +1,6 @@
 # PBX3 ToDo list
 
-**Last updated:** 2026-12-23 (**0y** to-do implemented on feature branches; **0ad** locked; **0ac** locked)
+**Last updated:** 2026-12-24 (**0ad** tenant nav matrix refreshed; **0y** merged to `main`)
 **Branch:** Product **`main`** (feature branch + PR only). Private session state: **`~/GiT/pbx3-ops`**. Cloud SPA: **https://app.pbx3.com** (prefer Pages over Vite for multi-PBX hop).
 
 **New session:** suggested “what next?” + open items named in handoff Resume. Closed ledger: **`archive/TODO_DONE_LOG.md`**.
@@ -50,7 +50,7 @@
 40. **Singleton WebRTC — ICE host-map audio proof (#0u)** — lab test **as shipped** on **`.148`**; green → keep; red → reconsider `stunaddr`. **`WEBRTC_WSS_LAB.md`**.  
 0ab. **Home CDR load metrics** — daily load graph, max concurrent, arrival/departure on Instance **Home**. No separate pbx3 Dashboard (sail65 `sarksplash` → Home). Spec: **`HOME_CDR_LOAD_REQUIREMENTS.md`**. Not scheduled.  
 0ac. **Solo SIP hostname inspect (silent drop)** — **Lock (2026-12-23):** singleton/direct only. UDP **5060** kernel inspect: accept if payload names instance/tenant FQDN, or source is a resolved carrier `trunks.host`; else DROP + log, no SIP reply. UFW stays the source allow-list; inspect uses `iptables-legacy -m string` beside nftables. Firewall switch, default **Off**. Fleet unchanged (SBC). Spec: **`SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md`**. Not scheduled — after basic system functions are stabilised.  
-0ad. **Instance users, authorization, and privileges** — **Lock (2026-12-23):** out of sail65 / **0y** harmonization. Mini-project home: **`pbx3spa/workingdocs/INSTANCE_USER_PRIVILEGES_REQUIREMENTS.md`**. P1–P4 shipped. Next identity work: login key is **email**; desk is an optional **FK on the User row** (not `ipphone.pkey`); leftover numeric `users.endpoint` is not exposed as-is. Open: FK target (`id` vs `shortuid`), optional vs required, one-user-per-extension, first consumer. Not scheduled.
+0ad. **Instance users, authorization, and privileges** — **Lock (2026-12-23):** out of sail65 / **0y** harmonization. Mini-project home: **`pbx3spa/workingdocs/INSTANCE_USER_PRIVILEGES_REQUIREMENTS.md`**. P1–P4 shipped. **Nav matrix (2026-12-24):** slim `admin` / `tenant` / `recordings`; Provision streams = `tenant` Customer CRUD; `admin` can modify those streams for any tenant; System streams stay package RO. Tenant Extensions keep provision / reboot / sync. Next identity work: login key is **email**; desk is an optional **FK on the User row** (not `ipphone.pkey`); leftover numeric `users.endpoint` is not exposed as-is. Open: FK target (`id` vs `shortuid`), optional vs required, one-user-per-extension, first consumer. Not scheduled.
 
 **SIPp lab work** (pack teardown, traffic profiles, soak) lives in **[aelintra/sipplabs](https://github.com/aelintra/sipplabs)** `workingdocs/TODO.md` — not here.
 
@@ -172,7 +172,7 @@
 
 - [ ] **Solo SIP hostname inspect (#0ac — locked 2026-12-23, not scheduled):** Silent-drop UDP **5060** on solo when the packet does not name our FQDN (carrier host pass). Firewall switch default Off. After basic system functions are stabilised. Spec: **`SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md`**.
 
-- [ ] **Instance users, authorization, and privileges (#0ad — locked 2026-12-23, not scheduled):** Out of sail65 / **0y**. Spec: **`pbx3spa/workingdocs/INSTANCE_USER_PRIVILEGES_REQUIREMENTS.md`**. Desk link is a User-row FK; leftover `users.endpoint` stays unexposed until this mini-project designs the real key.
+- [ ] **Instance users, authorization, and privileges (#0ad — locked 2026-12-23, not scheduled):** Out of sail65 / **0y**. Spec: **`pbx3spa/workingdocs/INSTANCE_USER_PRIVILEGES_REQUIREMENTS.md`**. **2026-12-24:** tenant nav matrix refreshed (Provision streams = `tenant` Customer CRUD; `admin` can modify those streams; System stays package RO; Extensions keep provision / reboot / sync). Desk link is a User-row FK; leftover `users.endpoint` stays unexposed until this mini-project designs the real key.
 
 - [ ] **SPA hygiene (deferred — after S8 / R1 / core panels):** Route lazy-loading + shared list/detail patterns later.
 
