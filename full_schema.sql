@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS "users"(
   "email" varchar not null,
   "email_verified_at" datetime,
   "endpoint" varchar DEFAULT NULL,
+  "extension_id" TEXT DEFAULT NULL,
   "password" varchar not null,
   "abilities" varchar,
   "remember_token" varchar,
@@ -79,6 +80,7 @@ CREATE TABLE IF NOT EXISTS "users"(
   "role" varchar DEFAULT null
 );
 CREATE UNIQUE INDEX "users_email_unique" on "users"("email");
+CREATE UNIQUE INDEX "users_extension_id_unique" on "users"("extension_id") WHERE "extension_id" IS NOT NULL;
 CREATE TABLE IF NOT EXISTS "password_reset_tokens"(
   "email" varchar not null,
   "token" varchar not null,

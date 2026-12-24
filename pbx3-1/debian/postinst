@@ -177,6 +177,12 @@ if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$INBOUND_XFORM_APPLY" ]; then
 	sh "$INBOUND_XFORM_APPLY" /opt/pbx3/db/sqlite.db >/dev/null 2>&1 || true
 fi
 
+# Desk-user self-service: users.extension_id → ipphone.id
+USER_EXT_APPLY="$SYSPATH/scripts/apply-sqlite-add-user-extension-id.sh"
+if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$USER_EXT_APPLY" ]; then
+	sh "$USER_EXT_APPLY" /opt/pbx3/db/sqlite.db >/dev/null 2>&1 || true
+fi
+
 # 0z MixMonitor-only: canonical callrecord_1 tokens + help.
 CALLRECORD_0Z="$SYSPATH/db/db_sql/sqlite_update_0z_callrecord.sql"
 if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$CALLRECORD_0Z" ] && command -v sqlite3 >/dev/null 2>&1; then
