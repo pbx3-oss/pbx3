@@ -54,7 +54,8 @@ Busy / no-answer legs still occupy a channel until they end; occupancy uses star
 ## 5. Out of scope (v1)
 
 - Porting sail65 `sarksplash` as a separate SPA panel
-- Reception / phone / wallboard
+- Reception / phone
+- Live AMI wallboard (later **Home** slice if needed; no separate wallboard panel — **`TODO.md`** §13)
 - Fleet-wide CDR warehouse
 - Mule + SIPp analog replay (sipplabs / migrate gate)
 - Grafana
