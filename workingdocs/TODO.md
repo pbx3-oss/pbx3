@@ -1,6 +1,6 @@
 # PBX3 ToDo list
 
-**Last updated:** 2026-12-24 (pbx3 floor **0.0.6-12** PR **#43**; **0ad** on **`main`**)
+**Last updated:** 2026-12-24 (pbx3 floor **0.0.6-12** on **`main`**; My desk DND / Cell twin pills on spa feature branch)
 **Branch:** Product **`main`** (feature branch + PR only). Private session state: **`~/GiT/pbx3-ops`**. Cloud SPA: **https://app.pbx3.com** (prefer Pages over Vite for multi-PBX hop).
 
 **New session:** suggested “what next?” + open items named in handoff Resume. Closed ledger: **`archive/TODO_DONE_LOG.md`**.
