@@ -1,3 +1,21 @@
+pbx3 (0.0.6-12) noble; urgency=medium
+
+  * Floor catch-up with main since 0.0.6-11:
+    SNDREG PJSIP outbound_auth; bind transports to staticipv4; apply Static
+    IPv4 /32 on Save, Commit, and boot; ipphone.abstimeout default NULL;
+    skip Inactive tenants in generation; *30*/*31* SYSPASS from the default
+    tenant; countrycode maps to indications.conf; MixMonitor-only capture
+    tokens and help; drop Monitor pipeline and dead MySQL CDR; repair
+    /etc/hosts for shortuid after cloud-init and enable
+    pbx3-hostname.service; instance Fail2ban ctl; factory reset and LE
+    remove; voicemail-admin and phone notify (Asterisk 20 pjsip notify);
+    desk-user users.extension_id on upgrade; queue preannounce and strategy
+    help; drop unused globals operator/sysop export.
+  * Depends: drop asterisk-mysql and mariadb-server (CDR is sqlite).
+  * Drop leftover usr/share/doc/gcs-0.0.1/COPYING from the package tree.
+
+ -- Aelintra Telecom Limited <support@aelintra.com>  Thu, 24 Dec 2026 16:45:53 -0500
+
 pbx3 (0.0.6-11) noble; urgency=medium
 
   * GenAst SbcDomainRoute: site-dial digit R-URI uses fixed-width
