@@ -12,6 +12,11 @@ if [ -d "$SYSPATH/scripts" ]; then
 fi
 chmod 755 "$SYSPATH/php/utilities/apply-staticipv4.php" 2>/dev/null || true
 
+# Existing nodes: PHP-FPM cannot create /opt/pbx3/var/log-retention.json in root-owned var/.
+if [ -x "$SYSPATH/scripts/ensure-log-retention-override.sh" ]; then
+	"$SYSPATH/scripts/ensure-log-retention-override.sh" || true
+fi
+
 # Restore secondary Static IPv4 after reboot (sail65 debsetlan equivalent; setip stays install-once).
 if [ -f /etc/systemd/system/pbx3-staticipv4.service ]; then
 	systemctl daemon-reload 2>/dev/null || true

@@ -94,6 +94,8 @@ mkdir -p /opt/pbx3/etc/identity /opt/pbx3/etc/ssl/custom 2>/dev/null || true
 mkdir -p /opt/pbx3/var/acme-challenge 2>/dev/null || true
 chown www-data:www-data /opt/pbx3/var/acme-challenge 2>/dev/null || true
 chmod 755 /opt/pbx3/var/acme-challenge 2>/dev/null || true
+# PHP-FPM writes SPA retention knobs here; /opt/pbx3/var itself stays root-owned.
+[ -x /opt/pbx3/scripts/ensure-log-retention-override.sh ] && /opt/pbx3/scripts/ensure-log-retention-override.sh
 [ -x /opt/pbx3/scripts/le-install-nginx-acme.sh ] && /opt/pbx3/scripts/le-install-nginx-acme.sh 2>/dev/null || true
 [ -x /opt/pbx3/scripts/apply-active-cert.sh ] && /opt/pbx3/scripts/apply-active-cert.sh 2>/dev/null || true
 
