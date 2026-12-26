@@ -8,7 +8,7 @@
 
 ## 1. Purpose
 
-Show **day-shape load** on Instance **Home**: daily load graph, max concurrent, arrival and departure rates. Operators already use Home as the landing pulse (host, live calls, 24h volume, outcomes, dest). These metrics extend that page.
+Show **day-shape load** on Instance **Home**: daily load graph, max concurrent, arrival and departure rates. Operators already use Home as the landing pulse (host, live calls, inbound volume, inbound outcomes, direction, outbound dest). These metrics extend that page. Direction split: **`HOME_CDR_DIRECTION_REQUIREMENTS.md`**.
 
 sail65 customers like **Dashboard** (`sarksplash`). pbx3 does **not** get a second Dashboard panel. sail65 `sarksplash` maps to pbx3 **Home**.
 
@@ -19,7 +19,7 @@ sail65 customers like **Dashboard** (`sarksplash`). pbx3 does **not** get a seco
 | # | Lock |
 |---|------|
 | H1 | **Surface = Home** (`/` , nav **Home**). No new Dashboard route, no revived reception panel. |
-| H2 | **Do not duplicate** existing Home CDR widgets: keep 24h volume, outcomes today, dest pie. New series may **feed** the existing hourly volume chart rather than adding a second hour graph. |
+| H2 | **Do not duplicate** existing Home CDR widgets: keep 24h inbound volume, inbound outcomes today, direction, outbound dest pie. New series may **feed** the existing hourly volume chart rather than adding a second hour graph. Direction lock: **`HOME_CDR_DIRECTION_REQUIREMENTS.md`**. |
 | H3 | CDR **Call detail** list stays the row browser. Load graphs do not move there as the customer landing page. |
 | H4 | **Logical call ≠ CDR row.** Collapse ring/queue fan-out with `uniqueid` / `linkedid` on `master.db`. |
 | H5 | Day buckets and “today” use **site TZ** (`CDR_TIMEZONE_POLICY.md`). Storage clock stays as shipped (UTC HoR). |
