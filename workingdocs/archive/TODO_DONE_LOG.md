@@ -13,6 +13,8 @@ Moved from live **`TODO.md`**: struck-through suggested-order rows and checked *
 
 ### Suggested order (done)
 
+0af. ~~**Home CDR direction**~~ — **done (2026-12-26):** inbound / internal / outbound on Instance **Home** on **`main`** (pbx3 **#48** `3ee8dac`, api **#16** `785be39`, spa **#42**). Also merged AMI drain api **#17**, live TTL api **#15**, digit-leading shortuid api **#18**, and spa **#41** 5s live poll. Spec: **`HOME_CDR_DIRECTION_REQUIREMENTS.md`**. Pages live on **app.pbx3.com**.
+
 SPA panel pills + Users admin-delete (2026-12-25): Tenant edit Active on the title-line pill; Trunk Settings Active duplicate removed; Globals Class of Service and Network booleans use FormToggle. Users Create/Edit abilities and allowed tenants use FormToggle. Users with the `admin` ability cannot be deleted (SPA hides Delete; API `422`). Lock: **`pbx3spa/workingdocs/INSTANCE_USER_PRIVILEGES_REQUIREMENTS.md`**. Spa **#37** / **#38** / **#39**, api **#13**.
 
 0ad. ~~**Instance users, authorization, and privileges**~~ — **done (2026-12-24):** Desk-user self-service on **`main`** (pbx3 **#41** `10f1e8c`, api **#12** `9abcc80`, spa **#33** `7b9e109`). Ability **`desk`**; optional one-to-one `users.extension_id` → `ipphone.id`; Users Create/Edit desk link; My desk (fields, voicemail, own recordings listen-only, own CDR + callback, click-to-call, reboot/sync). Desk-only Home = My desk. Spec: **`pbx3spa/workingdocs/INSTANCE_USER_PRIVILEGES_REQUIREMENTS.md`**. Tenant-managed desk users stay later.  

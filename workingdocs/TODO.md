@@ -1,6 +1,6 @@
 # PBX3 ToDo list
 
-**Last updated:** 2026-12-25 (Home CDR direction PRs open; SPA screenshots and dark mode parked)
+**Last updated:** 2026-12-26 (Home CDR direction on `main`; SPA Phones nav; screenshots and dark mode parked)
 **Branch:** Product **`main`** (feature branch + PR only). Private session state: **`~/GiT/pbx3-ops`**. Cloud SPA: **https://app.pbx3.com** (prefer Pages over Vite for multi-PBX hop).
 
 **New session:** suggested “what next?” + open items named in handoff Resume. Closed ledger: **`archive/TODO_DONE_LOG.md`**.
@@ -50,7 +50,6 @@
 39. **OSS bug reporting — email fallback (#0t)** — operator creates dedicated address; publish as fallback beside GitHub Issues on **`pbx3-oss`**. Not a helpdesk substitute.
 40. **Singleton WebRTC — ICE host-map audio proof (#0u)** — lab test **as shipped** on **`.148`**; green → keep; red → reconsider `stunaddr`. **`WEBRTC_WSS_LAB.md`**.  
 0ab. **Home CDR load metrics** — daily load graph, max concurrent, arrival/departure on Instance **Home**. No separate pbx3 Dashboard (sail65 `sarksplash` → Home). Spec: **`HOME_CDR_LOAD_REQUIREMENTS.md`**. Not scheduled.  
-0af. **Home CDR direction** — **Lock (2026-12-25):** inbound / internal / outbound on Instance **Home**. Inbound and internal are not billable; outbound is. Queue operators see inbound load. Dest class is outbound only. Spec: **`HOME_CDR_DIRECTION_REQUIREMENTS.md`**. PRs: pbx3 **#48**, api **#16**, spa **#42**.  
 0ac. **Solo SIP hostname inspect (silent drop)** — **Lock (2026-12-23):** singleton/direct only. UDP **5060** kernel inspect: accept if payload names instance/tenant FQDN, or source is a resolved carrier `trunks.host`; else DROP + log, no SIP reply. UFW stays the source allow-list; inspect uses `iptables-legacy -m string` beside nftables. Firewall switch, default **Off**. Fleet unchanged (SBC). Spec: **`SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md`**. Not scheduled — after basic system functions are stabilised.
 
 **SIPp lab work** (pack teardown, traffic profiles, soak) lives in **[aelintra/sipplabs](https://github.com/aelintra/sipplabs)** `workingdocs/TODO.md` — not here.
@@ -170,8 +169,6 @@
 - [ ] **Instance hostname resolvable in `/etc/hosts`:** Installer sets hostname to `globals.shortuid` and writes `127.0.1.1`. Cloud-init `manage_etc_hosts` on cloned guests can rewrite that line to the clone name. Asterisk `ast_find_ourip` then logs `Unable to lookup '<shortuid>'`. Fix on `main` (pbx3 **#31**): `sync-hostname-from-globals.sh` repairs hosts even when hostname already matches; `pbx3-hostname.service` runs after `cloud-config.service`. Lab reboot persist proven.
 
 - [ ] **Home CDR load metrics (#0ab — locked 2026-12-21, not scheduled):** Daily load graph, max concurrent, arrival/departure on **Home**. Keep existing Home CDR widgets; do not add a Dashboard panel. Spec: **`HOME_CDR_LOAD_REQUIREMENTS.md`**.
-- [ ] **Home CDR direction (#0af — locked 2026-12-25):** Inbound / internal / outbound on **Home**. Inbound load for queues; dest pie outbound only. Spec: **`HOME_CDR_DIRECTION_REQUIREMENTS.md`**. PRs: pbx3 **#48**, api **#16**, spa **#42**.
-
 - [ ] **Solo SIP hostname inspect (#0ac — locked 2026-12-23, not scheduled):** Silent-drop UDP **5060** on solo when the packet does not name our FQDN (carrier host pass). Firewall switch default Off. After basic system functions are stabilised. Spec: **`SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md`**.
 
 - [ ] **SPA visual design pass (#0ae — on `main` 2026-12-25):** Spa **#40**, api **#14**, pbx3 **#46**, docs **#7**. Locks: **`pbx3spa/workingdocs/PANEL_PATTERN.md`**. Save vs Commit cue shipped. Timezone dual help stays as-is. **Left:** live inspect Fleet FormSelect and the tenant switcher.
