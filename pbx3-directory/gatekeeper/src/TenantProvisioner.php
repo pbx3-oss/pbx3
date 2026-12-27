@@ -112,6 +112,21 @@ final class TenantProvisioner
             $req['description']
         );
 
+        if ($req['resume']) {
+            $country = TenantCountrySync::readNode(
+                $this->http,
+                $this->fleetToken,
+                $apiBase,
+                $shortuid,
+                $req['instance_id']
+            );
+        } else {
+            $country = TenantCountrySync::fromCatalog($nodeTenant);
+        }
+        if ($country !== null) {
+            $catalogRecord['serving_country'] = $country;
+        }
+
         try {
             $meta = $this->registrar->registerTenant($catalogRecord);
             $stages['catalog'] = 'ok';
@@ -142,7 +157,8 @@ final class TenantProvisioner
                 $fqdn,
                 $setid,
                 $label !== '' ? $label : null,
-                $shortuid
+                $shortuid,
+                TenantCountrySync::fromCatalog($meta)
             );
             $stages['sbc'] = 'ok';
 

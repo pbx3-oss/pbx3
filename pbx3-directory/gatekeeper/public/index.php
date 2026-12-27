@@ -674,6 +674,20 @@ try {
         ));
     }
 
+    // Fleet operator: home tenant country → catalog → edge projection.
+    if ($method === 'POST' && preg_match('#^/api/v1/tenants/([a-z0-9]+)/sync-country$#', $path, $m)) {
+        Auth::requireAbility(FleetAbilities::INSTANCES);
+        Auth::requireAbility(FleetAbilities::EDGE);
+        $body = json_decode((string) file_get_contents('php://input'), true) ?: [];
+        $body = is_array($body) ? $body : [];
+        $dryRun = ! empty($body['dry_run']);
+        if (! $dryRun && empty($body['confirm'])) {
+            throw new \InvalidArgumentException('confirm: true required to synchronize country (or dry_run: true)', 422);
+        }
+        $result = (new \Pbx3\Gatekeeper\TenantCountrySync($registrar, new SbcFleetClient()))->sync($m[1], $dryRun);
+        JsonResponse::send(! empty($result['ok']) ? 200 : 502, $result);
+    }
+
     // S10.4 — catalog ↔ SBC domain.setid drift + optional force-project (Rule 13)
     if ($method === 'GET' && $path === '/api/v1/reconcile') {
         Auth::requireAbility(FleetAbilities::EDGE);

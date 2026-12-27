@@ -138,6 +138,10 @@ if [[ -f /opt/pbx3/db/sqlite.db ]] && [[ -x /opt/pbx3/scripts/apply-sqlite-add-c
   /bin/sh /opt/pbx3/scripts/apply-sqlite-add-cos-map.sh /opt/pbx3/db/sqlite.db || true
 fi
 
+if [[ -f /opt/pbx3/db/sqlite.db ]] && [[ -f /opt/pbx3/scripts/apply-sqlite-add-serving-country.sh ]]; then
+  /bin/sh /opt/pbx3/scripts/apply-sqlite-add-serving-country.sh /opt/pbx3/db/sqlite.db || true
+fi
+
 # GenAst writes ready files under /opt/pbx3/etc/asterisk/configs (ASTLOCALCONF).
 # Restore puts a snapshot under /etc/asterisk. runLinker (apt postinst) renames those
 # to *_installed and symlinks /etc → ASTLOCALCONF — so without regenerating ASTLOCALCONF

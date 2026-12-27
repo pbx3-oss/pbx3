@@ -213,6 +213,19 @@ class genAsteriskObjects
 	{
 		$path = ASTPATH . '/indications.conf';
 		$dial = IndicationsCountry::defaultTenantDialCode(is_array($this->cluster) ? $this->cluster : []);
+		$hasDefaultTenant = false;
+		foreach (is_array($this->cluster) ? $this->cluster : [] as $clusterRow) {
+			if (($clusterRow['pkey'] ?? '') === 'default') {
+				$hasDefaultTenant = true;
+				break;
+			}
+		}
+		if (!$hasDefaultTenant && !empty($this->globals['serving_country_config'])) {
+			$countryConfig = json_decode((string) $this->globals['serving_country_config'], true);
+			if (is_array($countryConfig) && !empty($countryConfig['dial_code'])) {
+				$dial = $countryConfig['dial_code'];
+			}
+		}
 		$result = IndicationsCountry::applyToFile($path, $dial);
 		$zone = $result['zone'] ?? '-';
 		$this->helper->logIt(
@@ -670,6 +683,7 @@ class genAsteriskObjects
 			);
 			if ($pjsipTrunkBuff) {
 				$this->xlatePjsipBuff($pjsipTrunkBuff,$row);
+				$pjsipTrunkBuff = $this->applyTrunkPai($pjsipTrunkBuff, $row);
 			}
 		
 
@@ -864,6 +878,64 @@ class genAsteriskObjects
 			}
 		}
 		return true;
+	}
+
+	/** Set P-Asserted-Identity on the trunk endpoint after applying its overlay. */
+	private function applyTrunkPai(string $buffer, array $row): string
+	{
+		$fleetEgress = $this->isFleetMode() &&
+			(in_array((string) ($row['pkey'] ?? ''), ['Egress', 'EgressFailover'], true));
+		$setting = null;
+
+		if ($fleetEgress) {
+			// Fleet carriers receive their identity format from the SBC.
+			// An explicit overlay on the fleet trunk remains authoritative.
+			if (preg_match('/^\s*send_pai\s*=/mi', $buffer)) {
+				return $buffer;
+			}
+			try {
+				$count = (int) $this->dbh->query(
+					"SELECT count(*) FROM cluster WHERE coalesce(serving_country,'') <> ''"
+				)->fetchColumn();
+				if ($count > 0) {
+					$setting = 'yes';
+				}
+			} catch (PDOException $e) {
+				// Older database without serving-country columns.
+			}
+		} else {
+			$value = strtoupper(trim((string) ($row['send_pai'] ?? '')));
+			if ($value === 'YES') {
+				$setting = 'yes';
+			} elseif ($value === 'NO') {
+				$setting = 'no';
+			}
+		}
+		if ($setting === null) {
+			return $buffer;
+		}
+
+		$sections = preg_split('/(?=^\s*\[)/m', $buffer);
+		foreach ($sections as $i => $section) {
+			if (! preg_match('/^\s*type\s*=\s*endpoint\s*$/mi', $section)) {
+				continue;
+			}
+			$section = preg_replace('/^[ \t]*send_pai[ \t]*=.*(?:\r?\n|$)/mi', '', $section);
+			$identity = "send_pai=" . $setting;
+			if ($setting === 'yes') {
+				// Trusted carriers receive the asserted identity with a Privacy header
+				// when the caller withholds their number.
+				$section = preg_replace('/^[ \t]*trust_id_outbound[ \t]*=.*(?:\r?\n|$)/mi', '', $section);
+				$identity .= "\ntrust_id_outbound=yes";
+			}
+			$sections[$i] = preg_replace(
+				'/^([ \t]*type[ \t]*=[ \t]*endpoint[ \t]*)$/mi',
+				"$1\n" . $identity,
+				$section,
+				1
+			);
+		}
+		return implode('', $sections);
 	}
 
 	private function isFleetMode(): bool
@@ -1460,6 +1532,124 @@ private function genExtensionsCoS()
 		
 private function genExtensionsEndpoints()
 {
+    $start = strlen($this->OUT);
+    $result = $this->genExtensionsEndpointsBase();
+    if (is_string($result) && $result !== '') {
+        return $result;
+    }
+    $before = substr($this->OUT, 0, $start);
+    $generated = substr($this->OUT, $start);
+    $parts = preg_split('/(?=^\[)/m', $generated);
+    $tenants = [];
+    foreach ($this->cluster as $row) {
+        if (! empty($row['serving_country']) && $this->clusterRowIsActive($row)) {
+            $tenants[(string) $row['shortuid']] = $row;
+        }
+    }
+    if ($tenants === []) {
+        return $result;
+    }
+
+    $globalEmergency = '';
+    try {
+        $g = $this->dbh->query("SELECT emergency FROM globals WHERE pkey='global'")->fetch(PDO::FETCH_ASSOC);
+        $globalEmergency = (string) ($g['emergency'] ?? '');
+    } catch (PDOException $e) {
+        // Older test databases may not contain globals.
+    }
+
+    $trunks = [];
+    try {
+        $trunks = $this->dbh->query("SELECT * FROM trunks WHERE active='YES' ORDER BY pkey")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        return $e->getMessage();
+    }
+
+    foreach ($parts as $i => $part) {
+        if (! preg_match('/^\[([^\]]+)\]/', $part, $m)) {
+            continue;
+        }
+        $context = $m[1];
+        if (! isset($tenants[$context])) {
+            continue;
+        }
+        $tenant = $tenants[$context];
+        $list = isset($tenant['emergency']) ? (string) $tenant['emergency'] : $globalEmergency;
+        $numbers = [];
+        foreach (preg_split('/[\s,]+/', trim($list), -1, PREG_SPLIT_NO_EMPTY) as $n) {
+            if (preg_match('/^[0-9]{2,6}$/D', $n) && ! in_array($n, $numbers, true)) {
+                $numbers[] = $n;
+            }
+        }
+
+        $lines = explode("\n", $part);
+        $kept = [];
+        $skip = false;
+        $existing = [];
+        foreach ($lines as $line) {
+            if (preg_match('/^\s*exten\s*(?:=>|=)\s*([^,]+),/', $line, $e)) {
+                $ext = trim($e[1]);
+                $skip = in_array($ext, $numbers, true);
+                if ($skip) {
+                    continue;
+                }
+                $existing[] = $ext;
+            } elseif (preg_match('/^\s*same\s*(?:=>|=)/', $line)) {
+                if ($skip) {
+                    continue;
+                }
+            }
+            $kept[] = $line;
+        }
+
+        $add = "\n; Tenant emergency numbers\n";
+        foreach ($numbers as $n) {
+            $add .= "\texten => " . $n . ",1,agi(" . SYSAGI . ",EmergencyDial,," . $tenant['shortuid'] . ",,,)\n";
+        }
+
+        // Non-emergency service codes use ordinary outbound routes and their restrictions.
+        $q = $this->dbh->prepare("SELECT * FROM route WHERE cluster=? AND active='YES' ORDER BY CASE WHEN pkey='MainOut' THEN 0 ELSE 1 END, pkey");
+        $q->execute([$tenant['shortuid']]);
+        $routes = $q->fetchAll(PDO::FETCH_ASSOC);
+        $services = [];
+        foreach ($routes as $r) {
+            foreach ($trunks as $t) {
+                if (empty($t['cos_map'])) {
+                    continue;
+                }
+                if ($this->isFleetMode()) {
+                    if ((string) $t['pkey'] !== 'Egress') {
+                        continue;
+                    }
+                } elseif (! in_array((string) $t['pkey'], array_map('strval', [
+                    $r['path1'] ?? '', $r['path2'] ?? '', $r['path3'] ?? '', $r['path4'] ?? '',
+                ]), true)) {
+                    continue;
+                }
+                foreach (preg_split('/\s+/', trim((string) $t['cos_map']), -1, PREG_SPLIT_NO_EMPTY) as $code) {
+                    if (! preg_match('/^[0-9*#]{2,6}$/D', $code) || ! preg_match('/[0-9]/', $code)) {
+                        continue;
+                    }
+                    if (in_array($code, $numbers, true) || in_array($code, $existing, true)) {
+                        continue;
+                    }
+                    $existing[] = $code;
+                    $services[] = "\texten => " . $code . ",1,agi(" . SYSAGI . ",OutRoute," . $r['pkey'] . "," . $tenant['shortuid'] . ",,,)\n";
+                }
+            }
+        }
+        if ($services !== []) {
+            $add .= "\n; Non-emergency service codes\n" . implode('', $services);
+        }
+        $parts[$i] = implode("\n", $kept) . $add;
+    }
+    $this->OUT = $before . implode('', $parts);
+
+    return $result;
+}
+
+private function genExtensionsEndpointsBase()
+{
 
     foreach ($this->cluster as $row) {
         if (!$this->clusterRowIsActive($row)) {
@@ -1494,7 +1684,11 @@ private function genExtensionsEndpoints()
         }
 
         if (!empty($row['localarea']) && !empty($row['localdplan'])) {
-            $this->OUT .= "\texten => " . $row['localdplan'] . ",1,GoTo(" . $row['localarea'] . "\${EXTEN},1)\n";
+            if (!empty($row['serving_country'])) {
+                $this->OUT .= "\texten => " . $row['localdplan'] . ",1,agi(" . SYSAGI . ",LocalDial,," . $row['shortuid'] . ",,,)\n";
+            } else {
+                $this->OUT .= "\texten => " . $row['localdplan'] . ",1,GoTo(" . $row['localarea'] . "\${EXTEN},1)\n";
+            }
         }
 /**
  * Placeholder
@@ -1603,6 +1797,19 @@ HERE;
                 }
             }
         }
+        if (!empty($row['serving_country'])) {
+            $explicitPlus = false;
+            foreach ($route as $routerow) {
+                if ($routerow['active'] == "YES" &&
+                    in_array('_+X.', preg_split('/\s+/', trim((string) $routerow['dialplan'])), true)) {
+                    $explicitPlus = true;
+                }
+            }
+            if (!$explicitPlus) {
+                $this->OUT .= "\t; Return calls and forwarded calls to +E.164 numbers\n";
+                $this->OUT .= "\texten => _+X.,1,agi(" . SYSAGI . ",E164Dial,," . $row['shortuid'] . ",,,)\n";
+            }
+        }
     $this->OUT .= <<<HERE
 ;
 ;   Direct trunk seize codes (if any)
@@ -1691,6 +1898,11 @@ HERE;
 
             $this->OUT .= "\n;   Name: " . $qrow['name'] . " - " .$qrow['description']. "\n";
             $this->OUT .= "\texten => " . $qrow['pkey'] . ",1,Answer()\n";
+            if (!empty($row['serving_country'])) {
+                $this->OUT .= "\tsame => n,Set(__PBX3_FWD_TENANT=" . $row['shortuid'] . ")\n";
+                $this->OUT .= "\tsame => n,Set(__PBX3_FWD_EXT=)\n";
+                $this->OUT .= "\tsame => n,Set(__PBX3_FWD_XFER=\${BLINDTRANSFER}|\${ATTENDEDTRANSFER})\n";
+            }
             $OUTstring =  "\texten => " . $qrow['pkey'] . ",n,Queue(";
             $OUTstring .= $qrow['shortuid'];
             $OUTstring .= ',';
@@ -1714,7 +1926,8 @@ HERE;
 // outcome processing... dialable: numeric endpoint, or *{ext} leave-voicemail (legacy PBX).
             $outcome = isset($qrow['outcome']) ? trim((string) $qrow['outcome']) : '';
             if ($outcome !== '' && strcasecmp($outcome, 'None') !== 0
-                && (is_numeric($outcome) || preg_match('/^\*\S+$/', $outcome))) {
+                && (is_numeric($outcome) || preg_match('/^\*\S+$/', $outcome)
+                    || (!empty($row['serving_country']) && preg_match('/^\+[1-9][0-9]{1,14}$/D', $outcome)))) {
                 $this->OUT .= "\texten => " . $qrow['pkey'] . ",n,GoTo(" . $outcome . ",1)\n";
             }
         }
@@ -1877,6 +2090,10 @@ HERE;
 		 */
 		$this->OUT .= "\n[pbx3-pre-dial]\n";
 		$this->OUT .= "\texten => s,1,NoOp(pbx3 pre-dial PAI=\${PBX3_RETURN_AOR} Alert=\${PBX3_ALERT_INFO})\n";
+		$this->OUT .= "\tsame => n,GotoIf(\$[\"\${PBX3_EDGE_CALL}\"=\"\"]?returnaor)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(remove,X-PBX3-Call)=)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,X-PBX3-Call)=\${PBX3_EDGE_CALL})\n";
+		$this->OUT .= "\tsame => n(returnaor),NoOp()\n";
 		$this->OUT .= "\tsame => n,GotoIf(\$[\"\${PBX3_RETURN_AOR}\"=\"\"]?alert)\n";
 		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(remove,P-Asserted-Identity)=)\n";
 		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,P-Asserted-Identity)=<sip:\${PBX3_RETURN_AOR}>)\n";

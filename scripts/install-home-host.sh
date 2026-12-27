@@ -154,6 +154,12 @@ overlay_floor_installer() {
     chmod 755 "/opt/pbx3/scripts/${s}"
     home_log "Overlaid ${s} → /opt/pbx3/scripts/"
   done
+  if [[ -f "${SCRIPT_DIR}/../pbx3-1/opt/pbx3/php/utilities/serving-country.php" ]]; then
+    cp -a "${SCRIPT_DIR}/../pbx3-1/opt/pbx3/php/utilities/serving-country.php" /opt/pbx3/php/utilities/serving-country.php
+    cp -a "${SCRIPT_DIR}/../pbx3-1/opt/pbx3/scripts/apply-sqlite-add-serving-country.sh" /opt/pbx3/scripts/
+    cp -a "${SCRIPT_DIR}/../pbx3-1/opt/pbx3/db/db_sql/sqlite_create_instance.sql" /opt/pbx3/db/db_sql/
+    cp -a "${SCRIPT_DIR}/../pbx3-1/opt/pbx3/db/db_sql/sqlite_create_tenant.sql" /opt/pbx3/db/db_sql/
+  fi
   if [[ -f "${SCRIPT_DIR}/../pbx3-1/opt/pbx3/scripts/installer.sh" ]]; then
     home_log "Installer: FQDN minted {shortuid}.{apex}; not prompted"
   fi
@@ -404,6 +410,35 @@ if [[ ${#PBX3_ADMIN_PASSWORD} -lt 8 ]]; then
   exit 1
 fi
 
+if [[ ! -f /opt/pbx3/db/sqlite.db || "$PBX3_CLEAN_INSTALL" == "1" ]]; then
+  if [[ -z "${PBX3_COUNTRY:-}" && ! -t 0 ]]; then
+    home_err "a new installation requires PBX3_COUNTRY (GB, IE, US, CA, FR, DE, NL or CUSTOM)"
+    exit 1
+  fi
+  if [[ -n "${PBX3_COUNTRY:-}" ]]; then
+    case "$(printf '%s' "$PBX3_COUNTRY" | tr '[:lower:]' '[:upper:]')" in
+      GB|UK|IE|US|CA|FR|DE|NL|DEFER) ;;
+      CUSTOM)
+        if [[ -z "${PBX3_COUNTRY_CONFIG:-}" || ! -r "$PBX3_COUNTRY_CONFIG" ]]; then
+          home_err "PBX3_COUNTRY=CUSTOM requires a readable PBX3_COUNTRY_CONFIG file"
+          exit 1
+        fi
+        ;;
+      *) home_err "unsupported PBX3_COUNTRY: $PBX3_COUNTRY"; exit 1 ;;
+    esac
+    _country_cli="${SCRIPT_DIR}/../pbx3-1/opt/pbx3/php/utilities/serving-country.php"
+    [[ -f "$_country_cli" ]] || _country_cli=/opt/pbx3/php/utilities/serving-country.php
+    if [[ -f "$_country_cli" ]] && command -v php >/dev/null 2>&1; then
+      _country_tmp="$(mktemp)"
+      if ! php "$_country_cli" prepare "$_country_tmp"; then
+        rm -f "$_country_tmp"
+        exit 1
+      fi
+      rm -f "$_country_tmp"
+    fi
+  fi
+fi
+
 deb=""
 if ! deb="$(find_deb)"; then
   home_err "pbx3_*.deb not found (set PBX3_DEB or copy next to this script / into /tmp)"
@@ -434,6 +469,8 @@ else
 fi
 
 export DOMAIN_TLD INSTANCE_SITENAME PBX3_ADMIN_EMAIL PBX3_ADMIN_PASSWORD
+[[ -z "${PBX3_COUNTRY:-}" ]] || export PBX3_COUNTRY
+[[ -z "${PBX3_COUNTRY_CONFIG:-}" ]] || export PBX3_COUNTRY_CONFIG
 if [[ "$PBX3_CLEAN_INSTALL" == "1" && -f /opt/pbx3/db/sqlite.db ]]; then
   home_log "PBX3_CLEAN_INSTALL=1 — removing existing sqlite.db for fresh provision"
   systemctl stop asterisk 2>/dev/null || true

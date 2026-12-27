@@ -420,3 +420,125 @@ echo "egress_seed_ok host=${sbc_host}"
 REMOTE
   onboard_log "Egress trunk seeded (host=${sbc_host}); Asterisk restarted"
 }
+
+# Serving country preflight. Sets ONBOARD_COUNTRY_PAYLOAD for a later write.
+onboard_country_remote() {
+  local action=$1
+  local cli=/opt/pbx3/php/utilities/serving-country.php
+  if [[ -n "${ONBOARD_COUNTRY_PAYLOAD:-}" ]]; then
+    if [[ "$action" == "apply" ]]; then
+      printf '%s' "$ONBOARD_COUNTRY_PAYLOAD" | onboard_ssh_write "sudo php $cli apply /opt/pbx3/db/sqlite.db -"
+    else
+      printf '%s' "$ONBOARD_COUNTRY_PAYLOAD" | onboard_ssh_read "sudo php $cli check /opt/pbx3/db/sqlite.db -"
+    fi
+  else
+    onboard_ssh_read "sudo php $cli check /opt/pbx3/db/sqlite.db"
+  fi
+}
+
+onboard_country_ask() {
+  local __var=$1 __label=$2 __optional=${3:-0} __answer
+  while true; do
+    printf '%s: ' "$__label" >&2
+    IFS= read -r __answer || { onboard_log "No serving country was entered"; exit 1; }
+    if [[ -n "$__answer" || "$__optional" == "1" ]]; then
+      printf -v "$__var" '%s' "$__answer"
+      return 0
+    fi
+  done
+}
+
+onboard_country_preflight() {
+  local country="${ONBOARD_COUNTRY:-${PBX3_COUNTRY:-}}"
+  local file="${ONBOARD_COUNTRY_CONFIG:-${PBX3_COUNTRY_CONFIG:-}}"
+  local cols state settings name cc national idd dialplan emergency
+  ONBOARD_COUNTRY_PAYLOAD=""
+  ONBOARD_COUNTRY_APPLY=0
+
+  cols="$(onboard_ssh_read "sqlite3 /opt/pbx3/db/sqlite.db \"SELECT name FROM pragma_table_info('globals') WHERE name='serving_country_state';\"")"
+  if [[ "$cols" != "serving_country_state" ]]; then
+    state=legacy
+  else
+    state="$(onboard_ssh_read "sudo php /opt/pbx3/php/utilities/serving-country.php status /opt/pbx3/db/sqlite.db")"
+    state="${state%%|*}"
+  fi
+
+  if [[ "$state" == "legacy" ]]; then
+    if [[ -n "$country" || -n "$file" ]]; then
+      onboard_log "ERROR: existing node has no serving-country selection; its numbering settings are preserved. Omit --country to onboard it unchanged."
+      exit 1
+    fi
+    onboard_log "serving country: preserving existing node settings"
+    return 0
+  fi
+
+  if [[ "$state" == "pending" && -z "$country" && -t 0 ]]; then
+    cat >&2 <<'LIST'
+Serving country (required):
+  GB     United Kingdom (+44)
+  IE     Ireland (+353)
+  US     United States (+1)
+  CA     Canada (+1)
+  FR     France (+33)
+  DE     Germany (+49)
+  NL     Netherlands (+31)
+  CUSTOM Another country
+LIST
+    onboard_country_ask country "Country code"
+  fi
+
+  country="$(printf '%s' "$country" | tr '[:lower:]' '[:upper:]')"
+  [[ "$country" == "UK" ]] && country=GB
+
+  if [[ -z "$country" ]]; then
+    if [[ -n "$file" ]]; then
+      onboard_log "ERROR: --country-config requires --country"
+      exit 1
+    fi
+    if [[ "$state" == "pending" ]]; then
+      onboard_log "ERROR: choose a serving country with --country GB|IE|US|CA|FR|DE|NL|CUSTOM (or PBX3_COUNTRY)"
+      exit 1
+    fi
+    onboard_log "serving country: using the node's existing selection"
+    return 0
+  fi
+
+  case "$country" in
+    GB|IE|US|CA|FR|DE|NL|CUSTOM) ;;
+    *) onboard_log "ERROR: unsupported country: $country"; exit 1 ;;
+  esac
+
+  settings='{}'
+  if [[ -n "$file" ]]; then
+    [[ -r "$file" ]] || { onboard_log "ERROR: cannot read country config: $file"; exit 1; }
+    settings="$(jq -ce 'if type == "object" then . else error("expected JSON object") end' "$file")" || exit 1
+  elif [[ "$country" == "CUSTOM" && "$state" == "pending" && -t 0 ]]; then
+    onboard_country_ask name "Country name"
+    onboard_country_ask cc "Dial code"
+    onboard_country_ask national "National prefix (press Enter if none)" 1
+    onboard_country_ask idd "International prefix"
+    onboard_country_ask dialplan "Outbound patterns"
+    onboard_country_ask emergency "Emergency numbers separated by spaces"
+    settings="$(jq -nc --arg name "$name" --arg cc "$cc" --arg national "$national" --arg idd "$idd" --arg dialplan "$dialplan" --arg emergency "$emergency" \
+      '{name:$name,dial_code:$cc,national_prefix:$national,international_prefix:$idd,dialplan:$dialplan,emergency:$emergency}')"
+  elif [[ "$country" == "CUSTOM" && "$state" == "selected" ]]; then
+    # Reusing an already commissioned custom country requires no repeated input.
+    onboard_log "serving country: using the node's existing custom country"
+    return 0
+  fi
+
+  ONBOARD_COUNTRY_PAYLOAD="$(jq -nc --arg country "$country" --argjson settings "$settings" '{country:$country,settings:$settings}')"
+  onboard_country_remote check
+  if [[ "$state" == "pending" ]]; then
+    ONBOARD_COUNTRY_APPLY=1
+  fi
+}
+
+onboard_country_apply() {
+  [[ "${ONBOARD_COUNTRY_APPLY:-0}" == "1" ]] || return 0
+  if [[ "$ONBOARD_DRY_RUN" == "1" ]]; then
+    onboard_log "DRY-RUN: would apply serving country"
+    return 0
+  fi
+  onboard_country_remote apply
+}

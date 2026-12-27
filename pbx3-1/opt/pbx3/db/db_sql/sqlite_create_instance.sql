@@ -52,7 +52,10 @@ CREATE TABLE IF NOT EXISTS globals (
 "voipmax" INTEGER DEFAULT 30,			-- MAX outbound up calls 
 "z_created" datetime,
 "z_updated" datetime,
-"z_updater" TEXT DEFAULT 'system'
+"z_updater" TEXT DEFAULT 'system',
+"serving_country_state" TEXT,
+"serving_country" TEXT,
+"serving_country_config" TEXT
 );
 
 /* messages table */
@@ -104,6 +107,7 @@ CREATE TABLE IF NOT EXISTS trunks (
     "technology" TEXT,           -- SIP/IAX2/DiD/CLiD/Class
     "transform" TEXT,				-- Outbound transformation mask (habit → wire / carrier face)
     "inbound_transform" TEXT,			-- Solo inbound DID normalize before Ingress (carrier face → +E.164)
+    "send_pai" TEXT,				-- YES sends P-Asserted-Identity to the carrier
     "cos_map" TEXT,				-- CoS-only exact mappings and non-emergency service codes
     "transport" TEXT DEFAULT 'udp',
     "trunkname" TEXT,				-- freeform trunkname

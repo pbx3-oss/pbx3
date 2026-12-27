@@ -78,6 +78,10 @@ reset_db() {
 	mkdir -p "$DBDUMPS"
 	cp -a "$SYSDB" "$DBDUMPS/pre-factory-reset.db"
 
+	if [ -f "$SCRIPTS/apply-sqlite-add-serving-country.sh" ]; then
+		/bin/sh "$SCRIPTS/apply-sqlite-add-serving-country.sh" "$work/old.db"
+	fi
+
 	sqlite3 "$work/old.db" ".mode insert globals" "SELECT * FROM globals;" > "$work/globals.sql" || true
 	sqlite3 "$work/old.db" ".mode insert users" "SELECT * FROM users;" > "$work/users.sql" || true
 	sqlite3 "$work/old.db" ".mode insert personal_access_tokens" "SELECT * FROM personal_access_tokens;" > "$work/tokens.sql" || true

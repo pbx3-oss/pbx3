@@ -155,7 +155,10 @@ CREATE TABLE IF NOT EXISTS cluster (
     "park_overlay" TEXT,                     -- thin parking_lot overlay (tmpl key merge on Commit)
     "z_created" datetime,
     "z_updated" datetime,
-    "z_updater" TEXT DEFAULT 'system'
+    "z_updater" TEXT DEFAULT 'system',
+"serving_country" TEXT,
+"serving_country_config" TEXT,
+"serving_country_prefixes" TEXT
 );
 /* open/closed automation / day-parts windows */
 CREATE TABLE IF NOT EXISTS dateseg (

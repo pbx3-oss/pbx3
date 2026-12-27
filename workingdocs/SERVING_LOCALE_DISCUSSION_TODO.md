@@ -52,6 +52,17 @@
   - **Observation (2026-12-27):** Abbreviated local dialing is becoming a rare requirement. In the operator's experience, mobile phones have never supported it in the UK (other countries unknown), and people seem to use it much less. Treat it as a low-priority legacy option.
   - **Decision:** Agreed as recommended (2026-12-27); retain existing local dialing as a low-priority optional setting.
 
+### 14. Outbound caller identity and P-Asserted-Identity
+
+- [x] **14.** Send outbound caller identity in **+E.164**.
+  - **Observation:** Gamma (UK carrier) required P-Asserted-Identity (PAID) in E.164 for hairpin calls.
+  - **Decision:** Agreed (2026-12-27). For tenants with a serving country, convert outbound caller identity to **+E.164** using the owning tenant's country. Add a per-trunk option for solo carriers that require **P-Asserted-Identity**. Emergency destinations remain the original short digits. Preserve withheld caller presentation. Test external forwards, follow-me, transfers, withheld callers, and emergency callbacks with a simulated carrier.
+  - **Hairpin decision:** Agreed (2026-12-27). For tenants with a serving country, an external call forwarded or transferred back out preserves the original caller in **+E.164**, and Asterisk **RDNIS** supplies the PBX caller ID as the **Diversion** header. The PBX caller ID priority is **extension → tenant → trunk**, for both direct calls and the diversion identity. Emergency calls retain the PBX callback identity.
+  - **Rationale:** The PBX must identify a number it owns when forwarding a call. This matters when the inbound call arrives from a different carrier: the **Diversion** header identifies the PBX-owned number, while the original caller remains the presented caller.
+  - **Cross-carrier hairpins:** Keep the current behavior pending real-carrier tests. A caller ID received from a carrier can generally be forwarded back through that carrier; the uncertain case is a call received from carrier A and forwarded through carrier B. Sending a PBX-owned caller ID is the safest fallback in that case. This is an unusual case, but caller identity rules are becoming more important.
+  - [ ] **Configurable identity:** Agreed design (2026-12-27), not yet implemented; implement before release. Allow operators to configure **From** and **P-Asserted-Identity** independently per carrier, separately for direct calls, same-carrier hairpins, and cross-carrier hairpins. Choices include the original caller, the PBX caller ID (extension → tenant → trunk), and the outbound carrier's own caller ID. Preserve current behavior by default. Configure solo carriers on the trunk and fleet carriers on the SBC, including failover to another carrier. Operators must be able to correct unexpected carrier behavior through configuration alone, without a code change or new release. Additional agreed overrides: an explicit number for From or P-Asserted-Identity; per-header number format (+E.164, E.164 without the plus, or national); configurable or omitted Diversion; and carrier groups for trunks belonging to the same carrier. Apply changes through the normal configuration commit. Present these overrides in an advanced section.
+  - [ ] **Real-carrier verification:** Test hairpin calls with real carriers, including calls received from one carrier and forwarded out through a different carrier (such as Gamma). Verify the original caller ID, P-Asserted-Identity, Diversion, and withheld caller presentation.
+
 ## Previously raised, unresolved points
 
 ### 7. Emergency calls end to end
@@ -69,7 +80,7 @@
   - **Recommendation:** Keep requiring **+E.164** on fleet Egress, and deny ordinary fleet PSTN calls that do not produce it when CoS is enabled. For solo, let the operator send the format the carrier expects, and have CAGI derive a separate **+E.164** number for the CoS check using the tenant's country. If CAGI cannot derive one and CoS is enabled, deny the call and log the reason; the operator can add an explicit mapping or a non-emergency service code. Preserve emergency, internal, and intersite exceptions.
   - **Tradeoff:** This closes the CoS bypass but can stop solo calls that currently pass through with an empty transform, such as the Harbour lab trunk. Show a warning on Save and Commit before enforcing it.
   - **Decision:** Agreed as recommended (2026-12-27).
-  - **Implementation:** Phase 1 implemented on **`feat/cos-non-e164`**; awaiting review. Mappings and non-emergency service codes are stored per trunk in **`trunks.cos_map`**.
+  - **Implementation:** Phase 1 implemented and committed on **`feat/cos-non-e164`**. Mappings and non-emergency service codes are stored per trunk in **`trunks.cos_map`**.
 
 ### 9. Existing installations and tenant moves
 
@@ -99,13 +110,13 @@
 
 Work proceeds one phase at a time, stopping after each phase for review:
 
-1. Close the CoS gap (item **8**) — implemented on **`feat/cos-non-e164`**, awaiting review.
-2. Country selection and presets (items **10–13**).
-3. Ordinary calls (items **1**, **2**, **3**, **6**).
-4. Emergency calls (item **7**).
+1. Close the CoS gap (item **8**) — implemented and committed on **`feat/cos-non-e164`**.
+2. Country selection and presets (items **10–13**) — implemented on **`feat/country-presets`** (based on **`feat/cos-non-e164`**). User documentation: **`pbx3-docs/docs/installation/serving-country.md`**.
+3. Ordinary calls (items **1**, **2**, **3**, **6**) — implemented and committed on **`feat/country-presets`**.
+4. Emergency calls (item **7**) — implemented and committed on **`feat/country-presets`**, with SBC changes on **`feat/country-emergency`**. Outbound caller identity and hairpin handling (item **14**) are also committed there.
 5. Fraud detection (item **4**).
 6. Upgrades, country changes, and tenant moves (items **5**, **9**).
-7. Comprehensive lab run.
+7. Comprehensive lab run, including **P-Asserted-Identity** (item **14**) with a simulated carrier for external forwards, follow-me, transfers, withheld callers, and emergency callbacks, followed by verification of hairpin calls with real carriers.
 
 ## Separate topic
 

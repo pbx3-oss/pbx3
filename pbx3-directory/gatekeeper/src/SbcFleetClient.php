@@ -62,6 +62,14 @@ final class SbcFleetClient
                 $label = trim((string) ($row['label'] ?? ''));
                 $item['label'] = $label !== '' ? $label : null;
             }
+            if (array_key_exists('serving_country', $row)) {
+                $item['serving_country'] = $row['serving_country'] !== null && $row['serving_country'] !== ''
+                    ? (string) $row['serving_country'] : null;
+            }
+            if (array_key_exists('tenant_shortuid', $row)) {
+                $item['tenant_shortuid'] = $row['tenant_shortuid'] !== null && $row['tenant_shortuid'] !== ''
+                    ? (string) $row['tenant_shortuid'] : null;
+            }
             $out[] = $item;
         }
 
@@ -115,7 +123,8 @@ final class SbcFleetClient
         string $tenantDomain,
         int $destDispatcherSetid,
         ?string $label = null,
-        ?string $tenantShortuid = null
+        ?string $tenantShortuid = null,
+        ?string $servingCountry = null
     ): array {
         $tenantDomain = trim($tenantDomain);
         if ($tenantDomain === '' || $destDispatcherSetid < 1) {
@@ -135,7 +144,26 @@ final class SbcFleetClient
             $body['tenant_shortuid'] = $tenantShortuid;
         }
 
-        return $this->post('/fleet/repoint', $body);
+        if ($servingCountry !== null && $servingCountry !== '') {
+            $body['serving_country'] = TenantCountrySync::normalize($servingCountry);
+        }
+
+        return self::confirmCountry($this->post('/fleet/repoint', $body), $servingCountry);
+    }
+
+    /** @param array<string, mixed> $result
+     *  @return array<string, mixed>
+     */
+    private static function confirmCountry(array $result, ?string $country): array
+    {
+        if ($country !== null && $country !== '' && ($result['serving_country'] ?? null) !== $country) {
+            throw new \RuntimeException(
+                'SBC adapter did not confirm the tenant serving country; update the SBC adapter and retry',
+                502
+            );
+        }
+
+        return $result;
     }
 
     /**
@@ -197,7 +225,8 @@ final class SbcFleetClient
         string $domain,
         int $setid,
         ?string $label = null,
-        ?string $tenantShortuid = null
+        ?string $tenantShortuid = null,
+        ?string $servingCountry = null
     ): array {
         $domain = strtolower(trim($domain));
         if ($domain === '' || $setid < 1) {
@@ -217,7 +246,11 @@ final class SbcFleetClient
             $body['tenant_shortuid'] = $tenantShortuid;
         }
 
-        return $this->post('/fleet/domains', $body);
+        if ($servingCountry !== null && $servingCountry !== '') {
+            $body['serving_country'] = TenantCountrySync::normalize($servingCountry);
+        }
+
+        return self::confirmCountry($this->post('/fleet/domains', $body), $servingCountry);
     }
 
     /**

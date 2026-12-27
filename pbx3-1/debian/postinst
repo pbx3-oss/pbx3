@@ -189,6 +189,12 @@ if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$COS_MAP_APPLY" ]; then
 	sh "$COS_MAP_APPLY" /opt/pbx3/db/sqlite.db >/dev/null 2>&1 || true
 fi
 
+# Serving country: add columns only; preserve existing numbering settings.
+COUNTRY_APPLY="$SYSPATH/scripts/apply-sqlite-add-serving-country.sh"
+if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$COUNTRY_APPLY" ]; then
+	sh "$COUNTRY_APPLY" /opt/pbx3/db/sqlite.db || true
+fi
+
 # Desk-user self-service: users.extension_id → ipphone.id
 USER_EXT_APPLY="$SYSPATH/scripts/apply-sqlite-add-user-extension-id.sh"
 if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$USER_EXT_APPLY" ]; then
