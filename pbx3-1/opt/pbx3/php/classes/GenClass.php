@@ -1029,8 +1029,8 @@ class genAsteriskObjects
 	 *   $id / $pkey / $ext / $username — object identity (phones: shortuid vs dialable pkey)
 	 *   $clst — tenant shortuid (COS / mailbox domain)
 	 *   $clstkey — parking lot name park-{tenant shortuid} (must run before $clst)
-	 *   $cos_context — PJSIP endpoint context: COS_{clst}_{profile} when cosstart=ON, else $clst
-	 *   $cos_profile — profile pkey (for COS_$clst_$cos_profile templates)
+	 *   $cos_context — PJSIP endpoint context: always tenant $clst (CoS deny is CAGI after +E.164)
+	 *   $cos_profile — profile pkey (templates; runtime CoS is CAGI)
 	 *   $named_call_group / $named_pickup_group — PJSIP named groups (ALL/empty → $clst)
 	 *   $outbound_proxy — whole line or empty (fleet → sip:{PBX3_SBC_EGRESS_HOST};lr)
 	 */
@@ -1074,9 +1074,6 @@ class genAsteriskObjects
 		// CoS profile context — replace $cos_context / $cos_profile before $clst
 		$cosProfile = $this->resolveCosProfilePkey($row);
 		$cosContext = $clst;
-		if (($this->globals['cosstart'] ?? '') === 'ON' && $cosProfile !== '') {
-			$cosContext = 'COS_' . $clst . '_' . $cosProfile;
-		}
 		$buffer = preg_replace('/\$cos_context/', $cosContext, $buffer);
 		$buffer = preg_replace('/\$cos_profile/', $cosProfile, $buffer);
 
@@ -1456,60 +1453,9 @@ BANNEREND;
 
 private function genExtensionsCoS()
 {
-//
-//  CoS entry contexts — one per profile (O(profiles), not O(phones)).
-//  PJSIP context=COS_{clst}_{profile_pkey}; bypass → tenant; else STATE → _open/_closed.
-//
-	if (($this->globals['cosstart'] ?? '') != "ON") {
-		return;
-	}
+	// CoS deny is CAGI OutVoip after +E.164. No COS_* dialplan contexts.
+}
 
-	try {
-		$sql = "SELECT * FROM cos_profile WHERE upper(trim(coalesce(active,'YES'))) = 'YES' ORDER BY cluster, pkey";
-		$qRes = $this->dbh->query($sql);
-		$profiles = $qRes ? $qRes->fetchAll(PDO::FETCH_ASSOC) : array();
-		$qRes = NULL;
-	} catch (PDOException $e) {
-		// Slice A not applied yet — nothing to emit
-		return;
-	}
-	if (empty($profiles)) {
-		return;
-	}
-
-	$this->OUT .= "\n; Class of Service (CoS) — profile entry contexts\n";
-
-	$emergency = preg_replace('/\s+/', ' ', trim((string) ($this->globals['emergency'] ?? '')));
-	$dialplan = ($emergency === '') ? array() : explode(' ', $emergency);
-
-	foreach ($profiles as $prof) {
-		$clst = trim((string) ($prof['cluster'] ?? ''));
-		$ppkey = trim((string) ($prof['pkey'] ?? ''));
-		if ($clst === '' || $ppkey === '') {
-			continue;
-		}
-		$ctx = 'COS_' . $clst . '_' . $ppkey;
-		$cname = (string) ($prof['cname'] ?? $ppkey);
-
-		$this->OUT .= "\n; Tenant $clst — CoS profile $cname ($ppkey)\n";
-		$this->OUT .= "[$ctx]\n";
-		// Feature / emergency / park retrieve — bypass deny filters into tenant context
-		$this->OUT .= "\texten => _*X.,1,GoTo($clst,\${EXTEN},1)\n";
-		foreach ($dialplan as $plan) {
-			if ($plan === '') {
-				continue;
-			}
-			$this->OUT .= "\texten => $plan,1,GoTo($clst,\${EXTEN},1)\n";
-		}
-		for ($parkPos = 901; $parkPos <= 903; $parkPos++) {
-			$this->OUT .= "\texten => $parkPos,1,GoTo($clst,\${EXTEN},1)\n";
-		}
-		$this->OUT .= "\texten => _X.,1,SET(myClusterOclo=\${DB($clst/STATE)})\n";
-		$this->OUT .= "\t" . 'exten => _X.,n,GoToIf($["${myClusterOclo}" = "CLOSED"]?' .
-			$ctx . '_closed,${EXTEN},1:' .
-			$ctx . '_open,${EXTEN},1)' . "\n";
-	}
-}    
 
 		
 private function genExtensionsEndpoints()
@@ -1902,124 +1848,9 @@ HERE;
 
     private function genExtensionsCosTests()
     {
-		$this->OUT .= <<<HERE
-;
-;   CoS profile filters + deny rule contexts (if any)
-;
+		// CoS deny contexts retired — CAGI matches +E.164 prefixes at OutVoip.
+    }
 
-HERE;
-		if (($this->globals['cosstart'] ?? '') != "ON") {
-			return;
-		}
-
-		try {
-			$sql = "SELECT * FROM cos ORDER BY pkey";
-			$qRes = $this->dbh->query($sql);
-			$cos = $qRes ? $qRes->fetchAll(PDO::FETCH_ASSOC) : array();
-			$qRes = NULL;
-		} catch (PDOException $e) {
-			return;
-		}
-
-		// Tenant-wide (oride*): GenAst-global include on every profile for that side
-		// (same as legacy per-phone Cosend path — not cluster-filtered).
-		$orideopen = array();
-		$orideclosed = array();
-		foreach ($cos as $mycos) {
-			if (($mycos['orideopen'] ?? '') == 'YES') {
-				$orideopen[$mycos['pkey']] = 'YES';
-			}
-			if (($mycos['orideclosed'] ?? '') == 'YES') {
-				$orideclosed[$mycos['pkey']] = 'YES';
-			}
-		}
-
-		try {
-			$sql = "SELECT * FROM cos_profile WHERE upper(trim(coalesce(active,'YES'))) = 'YES' ORDER BY cluster, pkey";
-			$qRes = $this->dbh->query($sql);
-			$profiles = $qRes ? $qRes->fetchAll(PDO::FETCH_ASSOC) : array();
-			$qRes = NULL;
-		} catch (PDOException $e) {
-			$profiles = array();
-		}
-
-		foreach ($profiles as $prof) {
-			$clst = trim((string) ($prof['cluster'] ?? ''));
-			$ppkey = trim((string) ($prof['pkey'] ?? ''));
-			if ($clst === '' || $ppkey === '') {
-				continue;
-			}
-			if (!$this->tenantIdentifierIsActive($clst)) {
-				continue;
-			}
-			$ctx = 'COS_' . $clst . '_' . $ppkey;
-			$clstEsc = str_replace("'", "''", $clst);
-			$ppEsc = str_replace("'", "''", $ppkey);
-
-			// --- Standard (open) ---
-			$this->OUT .= "[$ctx" . "_open]\n";
-			foreach ($orideopen as $key => $_v) {
-				$this->OUT .= "\tinclude => " . $key . "\n";
-			}
-			try {
-				$sql = "SELECT cos_pkey FROM cos_profile_open WHERE cluster='$clstEsc' AND profile_pkey='$ppEsc' ORDER BY cos_pkey";
-				$qRes = $this->dbh->query($sql);
-				$cosopen = $qRes ? $qRes->fetchAll(PDO::FETCH_ASSOC) : array();
-				$qRes = NULL;
-			} catch (PDOException $e) {
-				$cosopen = array();
-			}
-			foreach ($cosopen as $row) {
-				$ck = $row['cos_pkey'];
-				if (empty($orideopen[$ck])) {
-					$this->OUT .= "\tinclude => " . $ck . "\n";
-				}
-			}
-			$this->OUT .= "\tinclude => " . $ctx . "_end\n";
-
-			// --- After-hours (closed) ---
-			$this->OUT .= "[$ctx" . "_closed]\n";
-			foreach ($orideclosed as $key => $_v) {
-				$this->OUT .= "\tinclude => " . $key . "\n";
-			}
-			try {
-				$sql = "SELECT cos_pkey FROM cos_profile_closed WHERE cluster='$clstEsc' AND profile_pkey='$ppEsc' ORDER BY cos_pkey";
-				$qRes = $this->dbh->query($sql);
-				$cosclosed = $qRes ? $qRes->fetchAll(PDO::FETCH_ASSOC) : array();
-				$qRes = NULL;
-			} catch (PDOException $e) {
-				$cosclosed = array();
-			}
-			foreach ($cosclosed as $row) {
-				$ck = $row['cos_pkey'];
-				if (empty($orideclosed[$ck])) {
-					$this->OUT .= "\tinclude => " . $ck . "\n";
-				}
-			}
-			$this->OUT .= "\tinclude => " . $ctx . "_end\n";
-
-			// --- end → tenant ---
-			$this->OUT .= "[$ctx" . "_end]\n";
-			$this->OUT .= "\texten => _X.,1,GoTo($clst,\${EXTEN},1)\n\n";
-		}
-
-		// Deny rule atoms (unchanged)
-		foreach ($cos as $COS) {
-			$this->OUT .= "[" . $COS['pkey'] . "]\n";
-			$dp = preg_replace('/\s+/', ' ', (string) ($COS['dialplan'] ?? ''));
-			$dp = preg_replace('/\s*$/', '', $dp);
-			if ($dp === '') {
-				continue;
-			}
-			foreach (explode(' ', $dp) as $plan) {
-				if ($plan === '') {
-					continue;
-				}
-				$this->OUT .= "\texten => $plan,1,Playtones(congestion)\n";
-				$this->OUT .= "\texten => $plan,2,Hangup\n";
-			}
-		}
-}
 
     private function genExtensionsFromPeers()
     {
