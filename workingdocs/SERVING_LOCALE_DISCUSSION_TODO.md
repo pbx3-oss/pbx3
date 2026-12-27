@@ -69,6 +69,7 @@
   - **Recommendation:** Keep requiring **+E.164** on fleet Egress, and deny ordinary fleet PSTN calls that do not produce it when CoS is enabled. For solo, let the operator send the format the carrier expects, and have CAGI derive a separate **+E.164** number for the CoS check using the tenant's country. If CAGI cannot derive one and CoS is enabled, deny the call and log the reason; the operator can add an explicit mapping or a non-emergency service code. Preserve emergency, internal, and intersite exceptions.
   - **Tradeoff:** This closes the CoS bypass but can stop solo calls that currently pass through with an empty transform, such as the Harbour lab trunk. Show a warning on Save and Commit before enforcing it.
   - **Decision:** Agreed as recommended (2026-12-27).
+  - **Implementation:** Phase 1 implemented on **`feat/cos-non-e164`**; awaiting review. Mappings and non-emergency service codes are stored per trunk in **`trunks.cos_map`**.
 
 ### 9. Existing installations and tenant moves
 
@@ -95,6 +96,16 @@
 
 1. Implement items **1–13** as agreed, keeping deferred parts deferred.
 2. Build a comprehensive test pack and lab using **sippuac** and **sippuas** to simulate as many corner cases as possible. SIPp lab work belongs in **`aelintra/sipplabs`**. Use a simulated carrier for emergency-call tests.
+
+Work proceeds one phase at a time, stopping after each phase for review:
+
+1. Close the CoS gap (item **8**) — implemented on **`feat/cos-non-e164`**, awaiting review.
+2. Country selection and presets (items **10–13**).
+3. Ordinary calls (items **1**, **2**, **3**, **6**).
+4. Emergency calls (item **7**).
+5. Fraud detection (item **4**).
+6. Upgrades, country changes, and tenant moves (items **5**, **9**).
+7. Comprehensive lab run.
 
 ## Separate topic
 

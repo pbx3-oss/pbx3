@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS trunks (
     "technology" TEXT,           -- SIP/IAX2/DiD/CLiD/Class
     "transform" TEXT,				-- Outbound transformation mask (habit → wire / carrier face)
     "inbound_transform" TEXT,			-- Solo inbound DID normalize before Ingress (carrier face → +E.164)
+    "cos_map" TEXT,				-- CoS-only exact mappings and non-emergency service codes
     "transport" TEXT DEFAULT 'udp',
     "trunkname" TEXT,				-- freeform trunkname
     "username" TEXT,				-- far end username

@@ -323,4 +323,5 @@ INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('voip_max','M
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('wrapuptime','Wrap-up time','Seconds an agent remains unavailable after completing a call before receiving the next queue call.');
 INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('ext_len','Extensions length','Number of digits for each extension in this tenant (3, 4, or 5; default 3). Every extension must be exactly this length — no mixed lengths within one tenant. Outbound routes and short-dial prefixes must match dial strings strictly longer than this count.');
 
+INSERT OR IGNORE INTO tt_help_core(pkey,displayname,htext) values ('cos_map','CoS mappings and service codes','Optional Class of Service mappings and non-emergency service codes. Separate entries with spaces or new lines. Use an exact mapping such as 5551234=+4419245551234 to tell Class of Service which +E.164 number to check, or enter a short service code such as 101. These entries do not change the number sent to the carrier. Fleet Egress still requires +E.164 for ordinary calls.');
 COMMIT;
