@@ -128,6 +128,12 @@ if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$COS_PROF_APPLY" ]; then
 	fi
 fi
 
+# CoS deny after +E.164: rewrite legacy Asterisk tokens to + prefixes / INTL.
+COS_E164_CONVERT="$SYSPATH/scripts/convert-cos-e164-prefixes.php"
+if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$COS_E164_CONVERT" ]; then
+	php "$COS_E164_CONVERT" /opt/pbx3/db/sqlite.db >/dev/null 2>&1 || true
+fi
+
 # Default outbound dialplan (globals string → copy to tenant OutRoute on create).
 OUTDIAL_APPLY="$SYSPATH/scripts/apply-sqlite-add-default-outbound-dialplan.sh"
 if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$OUTDIAL_APPLY" ]; then
