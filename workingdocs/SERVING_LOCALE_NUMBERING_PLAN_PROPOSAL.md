@@ -49,6 +49,8 @@ France then: pick France, accept the seeds, create the ITSP trunk, confirm inbou
 
 ## Open for next session
 
+**2026-12-27:** Numbered recommendations for discussion are in **`SERVING_LOCALE_DISCUSSION_TODO.md`**.
+
 - Lock or amend this proposal.
 - First-run / commission UX for serving locale (ISO country vs dial code).
 - Which plans ship in v1 (UK + US only, plus a generic `00`/`0` European row, or a wider table).
