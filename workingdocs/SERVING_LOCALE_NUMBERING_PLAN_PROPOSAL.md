@@ -1,6 +1,6 @@
 # Serving-locale numbering plan — proposal
 
-**Status:** Proposal **2026-12-26**. Not locked. Review next session before any build.  
+**Status:** Proposal **2026-12-26**. Discussion items **1–13** were agreed on **2026-12-27** and are locked in **`SERVING_LOCALE_DISCUSSION_TODO.md`**. Those decisions take precedence where they differ from the original proposal below.  
 **Related:** **`MULTI_LOCALE_INSTANCE_REQUIREMENTS.md`** §3.A · **`SEED_OUTBOUND_ON_TENANT_CREATE.md`** O2 / O4 · **`EGRESS_PLUS_E164_WIRE.md`** · **`NUMBER_WIRE_POLICY.md`** · **`COS_E164_CAGI_REQUIREMENTS.md`** · **`HIGH_RISK_DIAL_BLOCK_POSTURE.md`** · **`IndicationsCountry.php`**
 
 ## Why
@@ -47,16 +47,8 @@ France then: pick France, accept the seeds, create the ITSP trunk, confirm inbou
 - Rewriting a transform the operator already edited. A country change proposes the new recipe and waits for accept.
 - Carrier face and SBC routing.
 
-## Open for next session
+## Decisions and next steps
 
-**2026-12-27:** Numbered recommendations for discussion are in **`SERVING_LOCALE_DISCUSSION_TODO.md`**.
+**2026-12-27:** All discussion items **1–13** are agreed in **`SERVING_LOCALE_DISCUSSION_TODO.md`**. Implement those decisions, then build a comprehensive test pack and lab using **sippuac** and **sippuas**.
 
-- Lock or amend this proposal.
-- First-run / commission UX for serving locale (ISO country vs dial code).
-- Which plans ship in v1 (UK + US only, plus a generic `00`/`0` European row, or a wider table).
-- Whether empty PSTN transform is refused, and whether CAGI fails closed when the post-Mangle number is not `+…`.
-- Whether CoS locale seed should follow serving locale instead of `PBX3_COS_HIGHRISK_LOCALE`.
-
-## Out of scope until locked
-
-No code, seeds, first-run change, or package floor bump from this proposal.
+A broader first-run setup panel is a separate topic: **`FIRST_RUN_SETUP_PANEL.md`**.

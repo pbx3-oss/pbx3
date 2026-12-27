@@ -38,6 +38,13 @@ phone → tenant context
 
 OutRoutes stay habit seize (`_0XXX.` `_00XX.`). Handsets keep national / IDD dialling.
 
+## Amendments from serving-locale decisions (2026-12-27)
+
+See **`SERVING_LOCALE_DISCUSSION_TODO.md`** items **3**, **6**, **7**, **8**, and **13**.
+
+- **Non-+E.164 (item 8):** Fleet Egress continues to require **+E.164**; deny ordinary fleet PSTN calls that do not produce it when CoS is enabled. Solo operators may send the format the carrier expects; CAGI derives a separate **+E.164** number for the CoS check using the tenant's country. If CAGI cannot derive one and CoS is enabled, deny the call and log the reason. Operators can add an explicit mapping or a non-emergency service code. Preserve emergency, internal, and intersite exceptions. Show a warning on Save and Commit before enforcing this.
+- **Seed (item 13):** Derive high-risk CoS seeds from the tenant's country, keeping **`PBX3_COS_HIGHRISK_SEED`** as the on/off switch. Use the current non-UK offshore list, which includes `+4470`, for every country outside the UK.
+
 ## Out of scope
 
 - Velocity prefix seeds (CDR `dst` may still be habit until a later CDR normalise).
