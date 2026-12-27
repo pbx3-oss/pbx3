@@ -7,6 +7,10 @@ Archived **2026-08-03** — 157 checked-off entries from TODO.md.
 
 ---
 
+## Closed items (2026-12-27)
+
+0ai. **Investigate `VelocityOffHoursTest` failure** — done on **`feat/country-presets`**. Test issue: an empty windows list uses the default weekend windows. The test now checks calls outside the configured window and includes a positive control.
+
 ## Closed items (2026-12-20 garden)
 
 Moved from live **`TODO.md`**: struck-through suggested-order rows and checked **Open items**.

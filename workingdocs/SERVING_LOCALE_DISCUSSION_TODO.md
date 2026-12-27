@@ -38,6 +38,7 @@
 - [x] **4.** Decide how velocity detection follows the tenant's country.
   - **Recommendation:** Record the normalized destination alongside the dialed digits in CDRs, and match velocity rules against the normalized value. Until then, derive velocity prefixes from each tenant's country. Keep the worldwide high-risk list common, and let each country add its own premium-rate ranges.
   - **Decision:** Agreed as recommended (2026-12-27).
+  - **Allowed numbers:** Agreed (2026-12-27). Keep blocked destinations and add one allow list per tenant containing only complete phone numbers, stored as **+E.164**. Instance administrators manage it; fleet administrators can manage it through the fleet service API. Every entry has the same effect for the whole tenant: the exact number is an exception to Class of Service destination blocks and is excluded from both velocity scanners. Apply it to direct calls, forwards, and transfers using the responsible tenant. If the dialed and sent destinations differ, both must be allowed for the exception to apply. Other controls, including call barring, route PINs, and concurrency limits, remain in effect. Do not add ranges, per-extension exceptions, multiple exemption modes, or expiry dates.
 
 ### 5. Permission to change a tenant's country
 
@@ -114,7 +115,7 @@ Work proceeds one phase at a time, stopping after each phase for review:
 2. Country selection and presets (items **10–13**) — implemented on **`feat/country-presets`** (based on **`feat/cos-non-e164`**). User documentation: **`pbx3-docs/docs/installation/serving-country.md`**.
 3. Ordinary calls (items **1**, **2**, **3**, **6**) — implemented and committed on **`feat/country-presets`**.
 4. Emergency calls (item **7**) — implemented and committed on **`feat/country-presets`**, with SBC changes on **`feat/country-emergency`**. Outbound caller identity and hairpin handling (item **14**) are also committed there.
-5. Fraud detection (item **4**).
+5. Fraud detection (item **4**) and tenant allowed numbers — implemented and committed on **`feat/country-presets`**.
 6. Upgrades, country changes, and tenant moves (items **5**, **9**).
 7. Comprehensive lab run, including **P-Asserted-Identity** (item **14**) with a simulated carrier for external forwards, follow-me, transfers, withheld callers, and emergency callbacks, followed by verification of hairpin calls with real carriers.
 

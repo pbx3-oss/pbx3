@@ -158,7 +158,8 @@ CREATE TABLE IF NOT EXISTS cluster (
     "z_updater" TEXT DEFAULT 'system',
 "serving_country" TEXT,
 "serving_country_config" TEXT,
-"serving_country_prefixes" TEXT
+"serving_country_prefixes" TEXT,
+"allowed_numbers" TEXT
 );
 /* open/closed automation / day-parts windows */
 CREATE TABLE IF NOT EXISTS dateseg (

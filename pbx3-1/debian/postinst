@@ -58,6 +58,12 @@ if [ -x "$NORM" ] && [ -f /opt/pbx3/db/sqlite.db ]; then
 	"$NORM" || true
 fi
 
+# CDR database must have the normalized destination columns before Asterisk uses the new config.
+CDR_NORMALIZED_APPLY="$SYSPATH/scripts/apply-sqlite-add-cdr-normalized.sh"
+if [ -f "$CDR_NORMALIZED_APPLY" ]; then
+	sh "$CDR_NORMALIZED_APPLY" || echo "WARNING: could not add normalized destination columns to the CDR database" >&2
+fi
+
 # Symlink /etc/asterisk → ASTLOCALCONF (static + GenAst stub/ready files). Shipped stubs
 # ensure pjsip_ready_*.conf exist before runLinker; genAst below overwrites content in place.
 if [ -x "$SYSPATH/scripts/link-asterisk-configs.sh" ]; then
