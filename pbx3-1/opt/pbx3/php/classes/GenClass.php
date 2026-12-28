@@ -2113,39 +2113,16 @@ HERE;
 		 */
 		if ($this->isFleetMode()) {
 			$this->OUT .= "\n[SbcDomainRoute]\n";
-			$this->OUT .= "; Carrier +E164 → DID pool (do not treat as site-dial extension)\n";
-			$this->OUT .= "\texten => _+X.,1,Goto(Ingress,\${EXTEN},1)\n";
 			/*
 			 * Digit R-URI only (site-dial / miss→home): exact lengths = allowed
 			 * tenant ext_len (3–5). Same stance as PrefixDial §3.8 — fixed-width
 			 * digits, not open _X. (which also matches digit-leading shortuids
 			 * like 2b9f5s). Shortuid FQDN hairpins therefore never enter SITE_DIAL
 			 * / LepDial / PostDial VM (Queue member Answer-steal, lab 2026-10-29).
-			 * Feature * / # stay on tenant CoS contexts, not here (Q13).
+			 * Phone-originated outbound uses tenant FQDN + digit/+/* userparts;
+			 * lettered shortuids never match those patterns.
 			 */
-			$sbrBody = '';
-			$sbrBody .= "\tsame => n,Set(__PBX3_SITE_DIAL=YES)\n";
-			/*
-			 * SBC: X-PBX3-Pres-Num = presentation digits (Site Group:
-			 * routing_prefix+ext); PAI = return AoR (suid@fqdn).
-			 * Prefer Pres-Num for CALLERID display + digit callback. Do not
-			 * stuff PAI into CALLERID or __PBX3_RETURN_AOR when Pres-Num is
-			 * present — SiteRing would re-add PAI and desks show suid@domain.
-			 * No Pres-Num: fall back to PAI in CLID + RETURN_AOR (Path 1).
-			 */
-			$sbrBody .= "\tsame => n,Set(PBX3_PRES=\${PJSIP_HEADER(read,X-PBX3-Pres-Num)})\n";
-			$sbrBody .= "\tsame => n,Set(PBX3_PAI=\${PJSIP_HEADER(read,P-Asserted-Identity)})\n";
-			$sbrBody .= "\tsame => n,GotoIf(\$[\"\${PBX3_PRES}\"=\"\"]?sbr_no_pres)\n";
-			$sbrBody .= "\tsame => n,Set(CALLERID(num)=\${PBX3_PRES})\n";
-			$sbrBody .= "\tsame => n,Goto(sbr_pres_done)\n";
-			$sbrBody .= "\tsame => n(sbr_no_pres),GotoIf(\$[\"\${PBX3_PAI}\"=\"\"]?sbr_no_pai)\n";
-			$sbrBody .= "\tsame => n,Set(PBX3_PAI_USER=\${PJSIP_PARSE_URI(\${PBX3_PAI},user)})\n";
-			$sbrBody .= "\tsame => n,Set(PBX3_PAI_HOST=\${PJSIP_PARSE_URI(\${PBX3_PAI},host)})\n";
-			$sbrBody .= "\tsame => n,GotoIf(\$[\"\${PBX3_PAI_USER}\"=\"\" | \"\${PBX3_PAI_HOST}\"=\"\"]?sbr_no_pai)\n";
-			$sbrBody .= "\tsame => n,Set(__PBX3_RETURN_AOR=\${PBX3_PAI_USER}@\${PBX3_PAI_HOST})\n";
-			$sbrBody .= "\tsame => n,Set(CALLERID(num)=\${PBX3_PAI_USER}@\${PBX3_PAI_HOST})\n";
-			$sbrBody .= "\tsame => n(sbr_pres_done),NoOp(site-dial CLID \${CALLERID(num)})\n";
-			$sbrBody .= "\tsame => n(sbr_no_pai),Set(PBX3_RURI_HOST=\${PJSIP_PARSE_URI(\${CHANNEL(pjsip,request_uri)},host)})\n";
+			$sbrTenants = [];
 			try {
 				$sql = "SELECT shortuid, fqdn FROM cluster WHERE fqdn IS NOT NULL AND TRIM(fqdn) != '' ORDER BY shortuid";
 				$qRes = $this->dbh->query($sql);
@@ -2166,19 +2143,70 @@ HERE;
 					if ($instanceFqdn !== '' && $fqdn === $instanceFqdn) {
 						continue;
 					}
-					// Escape dots for literal dialplan string compare
-					$sbrBody .= "\tsame => n,GotoIf(\$[\"\${PBX3_RURI_HOST}\"=\"" . $fqdn . "\"]?" . $suid . ",\${EXTEN},1)\n";
+					$sbrTenants[] = [$suid, $fqdn];
 				}
 			} catch (PDOException $e) {
-				// Keep route; fall through to Ingress on empty map
+				$sbrTenants = [];
 			}
+			$sbrHostGotos = '';
+			foreach ($sbrTenants as [$suid, $fqdn]) {
+				// Escape dots for literal dialplan string compare
+				$sbrHostGotos .= "\tsame => n,GotoIf(\$[\"\${PBX3_RURI_HOST}\"=\"" . $fqdn . "\"]?" . $suid . ",\${EXTEN},1)\n";
+			}
+			/*
+			 * SBC: X-PBX3-Pres-Num = presentation digits (Site Group:
+			 * routing_prefix+ext); PAI = return AoR (suid@fqdn).
+			 * Prefer Pres-Num for CALLERID display + digit callback. Do not
+			 * stuff PAI into CALLERID or __PBX3_RETURN_AOR when Pres-Num is
+			 * present — SiteRing would re-add PAI and desks show suid@domain.
+			 * No Pres-Num: fall back to PAI in CLID + RETURN_AOR (Path 1).
+			 */
+			$sbrClid = '';
+			$sbrClid .= "\tsame => n,Set(PBX3_PRES=\${PJSIP_HEADER(read,X-PBX3-Pres-Num)})\n";
+			$sbrClid .= "\tsame => n,Set(PBX3_PAI=\${PJSIP_HEADER(read,P-Asserted-Identity)})\n";
+			$sbrClid .= "\tsame => n,GotoIf(\$[\"\${PBX3_PRES}\"=\"\"]?sbr_no_pres)\n";
+			$sbrClid .= "\tsame => n,Set(CALLERID(num)=\${PBX3_PRES})\n";
+			$sbrClid .= "\tsame => n,Goto(sbr_pres_done)\n";
+			$sbrClid .= "\tsame => n(sbr_no_pres),GotoIf(\$[\"\${PBX3_PAI}\"=\"\"]?sbr_no_pai)\n";
+			$sbrClid .= "\tsame => n,Set(PBX3_PAI_USER=\${PJSIP_PARSE_URI(\${PBX3_PAI},user)})\n";
+			$sbrClid .= "\tsame => n,Set(PBX3_PAI_HOST=\${PJSIP_PARSE_URI(\${PBX3_PAI},host)})\n";
+			$sbrClid .= "\tsame => n,GotoIf(\$[\"\${PBX3_PAI_USER}\"=\"\" | \"\${PBX3_PAI_HOST}\"=\"\"]?sbr_no_pai)\n";
+			$sbrClid .= "\tsame => n,Set(__PBX3_RETURN_AOR=\${PBX3_PAI_USER}@\${PBX3_PAI_HOST})\n";
+			$sbrClid .= "\tsame => n,Set(CALLERID(num)=\${PBX3_PAI_USER}@\${PBX3_PAI_HOST})\n";
+			$sbrClid .= "\tsame => n(sbr_pres_done),NoOp(site-dial CLID \${CALLERID(num)})\n";
+			$sbrClid .= "\tsame => n(sbr_no_pai),Set(PBX3_RURI_HOST=\${PJSIP_PARSE_URI(\${CHANNEL(pjsip,request_uri)},host)})\n";
+
+			$sbrBody = "\tsame => n,Set(__PBX3_SITE_DIAL=YES)\n" . $sbrClid . $sbrHostGotos;
 			$sbrBody .= "\tsame => n,Goto(Ingress,\${EXTEN},1)\n";
+
+			$sbrOutbound = $sbrClid . $sbrHostGotos;
+			$sbrOutbound .= "\tsame => n,Hangup(1)\n";
+
+			// Carrier +E164 → DID pool, unless the phone dialled +E.164 at the tenant FQDN.
+			$this->OUT .= "; +E164: tenant FQDN → tenant return-call; otherwise DID Ingress\n";
+			$this->OUT .= "\texten => _+X.,1,NoOp(SBC plus route \${EXTEN})\n";
+			$this->OUT .= "\tsame => n,Set(PBX3_RURI_HOST=\${PJSIP_PARSE_URI(\${CHANNEL(pjsip,request_uri)},host)})\n";
+			foreach ($sbrTenants as [$suid, $fqdn]) {
+				$this->OUT .= "\tsame => n,GotoIf(\$[\"\${PBX3_RURI_HOST}\"=\"" . $fqdn . "\"]?sbr_plus_tenant)\n";
+			}
+			$this->OUT .= "\tsame => n,Goto(Ingress,\${EXTEN},1)\n";
+			$this->OUT .= "\tsame => n(sbr_plus_tenant),NoOp(SBC tenant plus dial \${EXTEN})\n";
+			$this->OUT .= $sbrOutbound;
 
 			// Fixed-width digit patterns only (ext_len 3–5). Duplicate body — Asterisk
 			// labels are per-extension, so a shared Goto/Gosub would lose EXTEN or labels.
 			foreach (array('XXX', 'XXXX', 'XXXXX') as $pat) {
 				$this->OUT .= "\texten => _" . $pat . ",1,NoOp(SBC domain route \${EXTEN})\n";
 				$this->OUT .= $sbrBody;
+			}
+			// Phone-originated national / IDD / 2-digit emergency / longer service codes.
+			foreach (array('XX', 'XXXXXX.') as $pat) {
+				$this->OUT .= "\texten => _" . $pat . ",1,NoOp(SBC tenant dial \${EXTEN})\n";
+				$this->OUT .= $sbrOutbound;
+			}
+			foreach (array('*X.', '*X!') as $pat) {
+				$this->OUT .= "\texten => _" . $pat . ",1,NoOp(SBC tenant feature \${EXTEN})\n";
+				$this->OUT .= $sbrOutbound;
 			}
 			$this->OUT .= "\n";
 		}

@@ -1,6 +1,6 @@
 # Serving-locale numbering plan — discussion ToDo
 
-**Status:** 2026-12-27. Items **1–13** agreed and locked, preserving the deferrals stated in each item.  
+**Status:** 2026-12-28. Items **1–13** agreed and locked, preserving the deferrals stated in each item.  
 **Related:** **`SERVING_LOCALE_NUMBERING_PLAN_PROPOSAL.md`** (0ag) · **`COS_E164_CAGI_REQUIREMENTS.md`** (0af) · **`MULTI_LOCALE_INSTANCE_REQUIREMENTS.md`** · **`ORIGIN_OUTBOUND_ROUTING_DESIGN.md`**.
 
 ## Context from 2026-12-27
@@ -117,7 +117,7 @@ Work proceeds one phase at a time, stopping after each phase for review:
 4. Emergency calls (item **7**) — implemented and committed on **`feat/country-presets`**, with SBC changes on **`feat/country-emergency`**. Outbound caller identity and hairpin handling (item **14**) are also committed there.
 5. Fraud detection (item **4**) and tenant allowed numbers — implemented and committed on **`feat/country-presets`**.
 6. Upgrades, country changes, and tenant moves (items **5**, **9**) — implemented and committed on **`feat/country-presets`**, with SBC admin changes on **`feat/country-emergency`**.
-7. Comprehensive lab run, including **P-Asserted-Identity** (item **14**) with a simulated carrier for external forwards, follow-me, transfers, withheld callers, and emergency callbacks, followed by verification of hairpin calls with real carriers. Simulated solo lab run completed and resulting fixes committed on **`feat/country-presets`**; test pack in **`aelintra/sipplabs`** on **`feat/serving-country-pack`**. Awaiting review; fleet lab tests and real-carrier verification remain.
+7. Comprehensive lab run, including **P-Asserted-Identity** (item **14**) with a simulated carrier for external forwards, follow-me, transfers, withheld callers, and emergency callbacks, followed by verification of hairpin calls with real carriers. Simulated solo lab run completed and resulting fixes committed on **`feat/country-presets`**; test pack in **`aelintra/sipplabs`** on **`feat/serving-country-pack`**. Awaiting review. Fleet smoke on px1 connected internal, national, `00`, `+E.164`, and emergency calls after the SBC marker and `SbcDomainRoute` fixes. Remaining: fleet ordinary outbound caller identity, the remaining fleet serving-country cases, and real-carrier verification.
 
 ## Separate topic
 
