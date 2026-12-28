@@ -688,6 +688,37 @@ try {
         JsonResponse::send(! empty($result['ok']) ? 200 : 502, $result);
     }
 
+    if ($method === 'GET' && preg_match('#^/api/v1/tenants/([a-z0-9]+)/serving-country$#', $path, $m)) {
+        Auth::requireAbility(FleetAbilities::INSTANCES);
+        Auth::requireAbility(FleetAbilities::EDGE);
+        JsonResponse::send(200, (new \Pbx3\Gatekeeper\TenantCountrySync($registrar, new SbcFleetClient()))->details($m[1]));
+    }
+
+    // Fleet administrator: preview and change a tenant's serving country.
+    if (preg_match('#^/api/v1/tenants/([a-z0-9]+)/serving-country(/preview)?$#', $path, $m)
+        && (($method === 'POST' && ($m[2] ?? '') === '/preview') || ($method === 'PUT' && ($m[2] ?? '') === ''))) {
+        Auth::requireAbility(FleetAbilities::INSTANCES);
+        Auth::requireAbility(FleetAbilities::EDGE);
+        $body = json_decode((string) file_get_contents('php://input'), true);
+        if (! is_array($body)) {
+            throw new \InvalidArgumentException('JSON object required', 422);
+        }
+        $save = $method === 'PUT';
+        if ($save) {
+            foreach ((new \Pbx3\Gatekeeper\TenantMoveJobStore())->list(200) as $move) {
+                if ((string) ($move['tenant_shortuid'] ?? '') === $m[1]
+                    && ! in_array((string) ($move['state'] ?? ''), ['completed', 'aborted'], true)) {
+                    throw new \RuntimeException('Finish or abort the tenant move before changing its serving country', 409);
+                }
+            }
+        }
+        $fleetUser = Auth::user();
+        $actor = $fleetUser !== null ? (string) $fleetUser['email'] : 'break-glass';
+        $result = (new \Pbx3\Gatekeeper\TenantCountrySync($registrar, new SbcFleetClient()))
+            ->change($m[1], $body, $actor, $save);
+        JsonResponse::send(! $save || ! empty($result['ok']) ? 200 : 502, $result);
+    }
+
     // S10.4 — catalog ↔ SBC domain.setid drift + optional force-project (Rule 13)
     if ($method === 'GET' && $path === '/api/v1/reconcile') {
         Auth::requireAbility(FleetAbilities::EDGE);

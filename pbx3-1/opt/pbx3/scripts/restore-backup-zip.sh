@@ -140,6 +140,10 @@ fi
 
 if [[ -f /opt/pbx3/db/sqlite.db ]] && [[ -f /opt/pbx3/scripts/apply-sqlite-add-serving-country.sh ]]; then
   /bin/sh /opt/pbx3/scripts/apply-sqlite-add-serving-country.sh /opt/pbx3/db/sqlite.db || true
+  if [[ -f /opt/pbx3/php/utilities/serving-country.php ]] && command -v php >/dev/null 2>&1; then
+    php /opt/pbx3/php/utilities/serving-country.php upgrade /opt/pbx3/db/sqlite.db \
+      || echo "WARNING: could not assign serving countries to restored tenants" >&2
+  fi
 fi
 
 # GenAst writes ready files under /opt/pbx3/etc/asterisk/configs (ASTLOCALCONF).

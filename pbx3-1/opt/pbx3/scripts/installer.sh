@@ -343,6 +343,11 @@ if [ -n "$_COUNTRY_FILE" ]; then
 elif [ -n "${PBX3_COUNTRY:-}" ]; then
     echo "Note: existing instance numbering settings are preserved; PBX3_COUNTRY was not applied." >&2
 fi
+if [ "$_DB_ALREADY" -eq 1 ] && [ -f "$_COUNTRY_CLI" ] && command -v php >/dev/null 2>&1; then
+    php "$_COUNTRY_CLI" upgrade "$SYSDB" || {
+        echo "WARNING: could not assign serving countries to existing tenants." >&2
+    }
+fi
 
 # Site name (friendly Name → globals.sitename). Prompt on first provision / identity apply when unset.
 if [ "$_APPLY_IDENT" -eq 1 ] && [ -z "$INSTANCE_SITENAME" ] && [ -t 0 ]; then

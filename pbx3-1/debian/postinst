@@ -195,10 +195,14 @@ if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$COS_MAP_APPLY" ]; then
 	sh "$COS_MAP_APPLY" /opt/pbx3/db/sqlite.db >/dev/null 2>&1 || true
 fi
 
-# Serving country: add columns only; preserve existing numbering settings.
+# Serving country: identify existing tenants' countries and preserve numbering settings.
 COUNTRY_APPLY="$SYSPATH/scripts/apply-sqlite-add-serving-country.sh"
 if [ -f /opt/pbx3/db/sqlite.db ] && [ -f "$COUNTRY_APPLY" ]; then
 	sh "$COUNTRY_APPLY" /opt/pbx3/db/sqlite.db || true
+	if [ -f "$SYSPATH/php/utilities/serving-country.php" ] && command -v php >/dev/null 2>&1; then
+		php "$SYSPATH/php/utilities/serving-country.php" upgrade /opt/pbx3/db/sqlite.db \
+			|| echo "WARNING: could not assign serving countries to existing tenants" >&2
+	fi
 fi
 
 # Desk-user self-service: users.extension_id → ipphone.id

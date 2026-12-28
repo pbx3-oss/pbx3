@@ -104,6 +104,170 @@ final class TenantCountrySync
     }
 
     /** @return array<string, mixed> */
+    private function nodeRequest(string $method, string $apiBase, string $shortuid, string $suffix, ?array $body = null): array
+    {
+        if ($this->fleetToken === '') {
+            throw new \RuntimeException('PBX3_FLEET_SERVICE_TOKEN not configured on gatekeeper', 503);
+        }
+        $opts = [
+            'headers' => [
+                'Authorization' => 'Bearer '.$this->fleetToken,
+                'Accept' => 'application/json',
+            ],
+        ];
+        if ($body !== null) {
+            $opts['json'] = $body;
+        }
+        $url = rtrim($apiBase, '/').'/fleet/tenants/'.rawurlencode($shortuid).'/serving-country'.$suffix;
+        try {
+            $res = $this->http->request($method, $url, $opts);
+        } catch (GuzzleException $e) {
+            throw new \RuntimeException('Node HTTP error: '.$e->getMessage(), 502, $e);
+        }
+        $code = $res->getStatusCode();
+        $decoded = json_decode((string) $res->getBody(), true);
+        if ($code < 200 || $code >= 300) {
+            $message = is_array($decoded) && isset($decoded['message']) && is_string($decoded['message'])
+                ? $decoded['message'] : "Node country request failed ({$code})";
+            throw new \RuntimeException($message, in_array($code, [404, 409, 422], true) ? $code : 502);
+        }
+        if (! is_array($decoded)) {
+            throw new \RuntimeException('Node returned invalid tenant country data', 502);
+        }
+
+        return $decoded;
+    }
+
+    /** Whether recorded administrator changes connect the catalog country to the node country. */
+    public static function recordedChange(string $previous, string $current, array $history): bool
+    {
+        $cursor = $current;
+        foreach (array_reverse($history) as $entry) {
+            if (! is_array($entry) || ! in_array($entry['action'] ?? '', ['assign', 'change'], true)) {
+                continue;
+            }
+            if (($entry['to_country'] ?? null) !== $cursor) {
+                return false;
+            }
+            $from = $entry['from_country'] ?? null;
+            if ($from === $previous) {
+                return true;
+            }
+            if (! is_string($from) || $from === '') {
+                return false;
+            }
+            $cursor = $from;
+        }
+
+        return false;
+    }
+
+    /** @return array{meta: array<string, mixed>, api: string, setid: int, fqdn: string, instance: string} */
+    private function home(string $shortuid): array
+    {
+        if (! preg_match('/^[a-z0-9]+$/D', $shortuid)) {
+            throw new \InvalidArgumentException('Invalid tenant shortuid', 422);
+        }
+        $meta = $this->registrar->getTenantMeta($shortuid);
+        if ($meta === []) {
+            throw new \RuntimeException("Tenant not found: {$shortuid}", 404);
+        }
+        if (strtolower((string) ($meta['status'] ?? 'active')) === 'decommissioned') {
+            throw new \RuntimeException("Tenant {$shortuid} is decommissioned", 409);
+        }
+        $instanceId = (string) ($meta['instance_id'] ?? '');
+        $instance = null;
+        foreach ($this->registrar->getCatalog()['instances'] ?? [] as $row) {
+            if (is_array($row) && (string) ($row['id'] ?? '') === $instanceId) {
+                $instance = $row;
+                break;
+            }
+        }
+        if ($instance === null) {
+            throw new \RuntimeException("Instance not found: {$instanceId}", 422);
+        }
+        $api = rtrim((string) ($instance['api_base_url'] ?? ''), '/');
+        $setid = (int) ($instance['sbc_dispatcher_setid'] ?? 0);
+        $fqdn = strtolower(trim((string) ($meta['fqdn'] ?? '')));
+        if ($api === '' || $setid < 1 || $fqdn === '') {
+            throw new \RuntimeException('Tenant home needs api_base_url and sbc_dispatcher_setid, and tenant needs fqdn', 422);
+        }
+
+        return ['meta' => $meta, 'api' => $api, 'setid' => $setid, 'fqdn' => $fqdn, 'instance' => $instanceId];
+    }
+
+    /** @return array<string, mixed> */
+    public function details(string $shortuid): array
+    {
+        $shortuid = strtolower(trim($shortuid));
+        $home = $this->home($shortuid);
+        self::readNode($this->http, $this->fleetToken, $home['api'], $shortuid, $home['instance']);
+        $data = $this->nodeRequest('GET', $home['api'], $shortuid, '/details');
+        $data['catalog_serving_country'] = self::fromCatalog($home['meta']);
+
+        return $data;
+    }
+
+    /** Fleet administrator preview or change, followed by catalog and edge synchronization. */
+    public function change(string $shortuid, array $body, string $actor, bool $save): array
+    {
+        $shortuid = strtolower(trim($shortuid));
+        $home = $this->home($shortuid);
+        $country = self::normalize($body['country'] ?? null);
+        $settings = $body['settings'] ?? [];
+        if (! is_array($settings)) {
+            throw new \InvalidArgumentException('Country settings must be an object', 422);
+        }
+        $request = ['country' => $country, 'settings' => (object) $settings];
+        $preview = $this->nodeRequest('POST', $home['api'], $shortuid, '/preview', $request);
+        $dialCode = (string) ($preview['config']['dial_code'] ?? '');
+        $edge = $this->sbc->countryPreflight($home['fqdn'], $home['setid'], $country, $dialCode);
+        $supported = ! empty($edge['ok']) && ($edge['serving_country'] ?? null) === $country;
+        $failed = [];
+        foreach ((array) ($edge['checks'] ?? []) as $check) {
+            if (is_array($check) && empty($check['ok'])) {
+                $failed[] = (string) ($check['detail'] ?? $check['name'] ?? 'SBC check failed');
+            }
+        }
+        if (! $supported && $failed === []) {
+            $failed[] = 'SBC did not confirm carrier support for '.$country;
+        }
+        $preview['sbc'] = ['ok' => $supported, 'errors' => $failed];
+        if (! $save) {
+            return $preview;
+        }
+        if (! $supported) {
+            throw new \RuntimeException(implode(' ', $failed), 409);
+        }
+        $token = $body['preview_token'] ?? null;
+        $accept = $body['accept'] ?? null;
+        if (! is_string($token) || $token === '' || ! is_array($accept) || ! array_is_list($accept)) {
+            throw new \InvalidArgumentException('Preview the country change before saving, and send the selected changes', 422);
+        }
+        $current = $this->registrar->getTenantMeta($shortuid);
+        if ($current !== $home['meta']) {
+            throw new \RuntimeException("Tenant {$shortuid} changed during country synchronization; retry", 409);
+        }
+        $saved = $this->nodeRequest('PUT', $home['api'], $shortuid, '', $request + [
+            'preview_token' => $token,
+            'accept' => $accept,
+            'fleet_actor' => $actor,
+        ]);
+        try {
+            $sync = $this->sync($shortuid, false);
+        } catch (\Throwable $e) {
+            $sync = ['ok' => false, 'error' => $e->getMessage()];
+        }
+        $result = ['ok' => ! empty($sync['ok']), 'tenant' => $shortuid, 'change' => $saved, 'sync' => $sync];
+        if (! $result['ok']) {
+            $result['partial'] = true;
+            $result['repair'] = 'The home node saved the country change. Retry country synchronization.';
+        }
+
+        return $result;
+    }
+
+    /** @return array<string, mixed> */
     public function sync(string $shortuid, bool $dryRun = false): array
     {
         $shortuid = strtolower(trim($shortuid));
@@ -154,10 +318,31 @@ final class TenantCountrySync
             ];
         }
         if ($previous !== null && $previous !== $country) {
-            throw new \RuntimeException(
-                "Tenant {$shortuid} country differs: catalog {$previous}, home node {$country}. Changing a tenant country requires a country-change preview.",
-                409
-            );
+            $node = $this->nodeRequest('GET', $apiBase, $shortuid, '?include_portability=1');
+            $history = is_array($node['country_history'] ?? null) ? $node['country_history'] : [];
+            if (($node['serving_country'] ?? null) !== $country
+                || strtolower((string) ($node['shortuid'] ?? '')) !== $shortuid
+                || (string) ($node['instance_id'] ?? '') !== $instanceId
+                || ! self::recordedChange($previous, $country, $history)) {
+                throw new \RuntimeException(
+                    "Tenant {$shortuid} country differs: catalog {$previous}, home node {$country}. Changing a tenant country requires a country-change preview.",
+                    409
+                );
+            }
+            $dialCode = (string) ($node['portability']['dial_code'] ?? '');
+            $edge = $this->sbc->countryPreflight($fqdn, $setid, $country, $dialCode);
+            if (empty($edge['ok']) || ($edge['serving_country'] ?? null) !== $country) {
+                $details = [];
+                foreach ((array) ($edge['checks'] ?? []) as $check) {
+                    if (is_array($check) && empty($check['ok'])) {
+                        $details[] = (string) ($check['detail'] ?? $check['name'] ?? '');
+                    }
+                }
+                throw new \RuntimeException(
+                    "SBC does not support changing tenant {$shortuid} to {$country}".($details !== [] ? ': '.implode('; ', $details) : ''),
+                    409
+                );
+            }
         }
 
         $result = [

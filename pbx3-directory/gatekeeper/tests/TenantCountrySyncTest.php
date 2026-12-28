@@ -216,6 +216,148 @@ final class TenantCountrySyncTest extends TestCase
         $this->assertSame([], $this->edgeWrites());
     }
 
+    private function countryNode(array &$state): Client
+    {
+        return new Client(['http_errors' => false, 'handler' => function ($request) use (&$state) {
+            $path = $request->getUri()->getPath();
+            $body = json_decode((string) $request->getBody(), true);
+            $this->requests[] = ['node', $request->getMethod(), $path, $body];
+            if (str_ends_with($path, '/fleet/preflight')) {
+                return Create::promiseFor(new Response(200, [], json_encode(['ok' => true])));
+            }
+            if (str_ends_with($path, '/fleet/serving-country/preflight')) {
+                return Create::promiseFor(new Response(200, [], json_encode([
+                    'ok' => $state['destination'] ?? true,
+                    'errors' => ($state['destination'] ?? true) ? [] : ['Destination has no active carrier trunk.'],
+                    'warnings' => [],
+                ])));
+            }
+            if (str_ends_with($path, '/serving-country/preview')) {
+                return Create::promiseFor(new Response(200, [], json_encode([
+                    'config' => ['country' => $body['country'], 'dial_code' => '33'],
+                    'changes' => [], 'preview_token' => 'token',
+                ])));
+            }
+            if ($request->getMethod() === 'PUT') {
+                $state['history'][] = ['action' => 'change', 'from_country' => $this->nodeCountry, 'to_country' => $body['country']];
+                $this->nodeCountry = $body['country'];
+
+                return Create::promiseFor(new Response(200, [], json_encode(['ok' => true])));
+            }
+
+            return Create::promiseFor(new Response(200, [], json_encode([
+                'shortuid' => 'france01',
+                'instance_id' => 'inst1',
+                'serving_country' => $this->nodeCountry,
+                'country_history' => $state['history'] ?? [],
+                'portability' => ['country' => $this->nodeCountry, 'dial_code' => '33'],
+            ])));
+        }]);
+    }
+
+    public function test_sync_accepts_recorded_country_changes_with_carrier_support(): void
+    {
+        $this->existingTenant(['serving_country' => 'DE']);
+        $state = ['history' => [
+            ['action' => 'change', 'from_country' => 'DE', 'to_country' => 'GB'],
+            ['action' => 'change', 'from_country' => 'GB', 'to_country' => 'FR'],
+        ]];
+        $sync = new TenantCountrySync($this->registrar, $this->sbc, $this->countryNode($state), 'test-token');
+
+        $this->oldEdge = true;
+        try {
+            $sync->sync('france01');
+            $this->fail('Expected unsupported edge');
+        } catch (\RuntimeException $e) {
+            $this->assertSame(409, $e->getCode());
+        }
+        $this->assertSame('DE', $this->registrar->getTenantMeta('france01')['serving_country']);
+
+        $this->oldEdge = false;
+        $this->assertTrue($sync->sync('france01')['ok']);
+        $this->assertSame('FR', $this->registrar->getTenantMeta('france01')['serving_country']);
+    }
+
+    public function test_fleet_administrator_changes_country_after_preview(): void
+    {
+        $this->existingTenant(['serving_country' => 'DE']);
+        $this->nodeCountry = 'DE';
+        $state = [];
+        $sync = new TenantCountrySync($this->registrar, $this->sbc, $this->countryNode($state), 'test-token');
+        $preview = $sync->change('france01', ['country' => 'FR'], 'fleet@example.com', false);
+        $this->assertTrue($preview['sbc']['ok']);
+        $this->assertSame('DE', $this->nodeCountry);
+
+        $result = $sync->change('france01', ['country' => 'FR', 'preview_token' => 'token', 'accept' => []], 'fleet@example.com', true);
+        $this->assertTrue($result['ok']);
+        $this->assertSame('FR', $this->nodeCountry);
+        $this->assertSame('FR', $this->registrar->getTenantMeta('france01')['serving_country']);
+    }
+
+    public function test_move_preflight_checks_destination_and_edge_carriers(): void
+    {
+        $this->existingTenant(['serving_country' => 'FR']);
+        $state = [];
+        $runner = (new \ReflectionClass(\Pbx3\Gatekeeper\TenantMoveRunner::class))->newInstanceWithoutConstructor();
+        foreach ([
+            'registrar' => $this->registrar,
+            'fleetToken' => 'test-token',
+            'sbcApiBase' => 'http://edge.test/api',
+        ] as $name => $value) {
+            (new \ReflectionProperty($runner, $name))->setValue($runner, $value);
+        }
+        $node = $this->countryNode($state);
+        $edge = $this->sbc;
+        $http = new Client(['http_errors' => false, 'handler' => function ($request, $options) use ($node, $state) {
+            if ($request->getUri()->getHost() === 'edge.test') {
+                $body = json_decode((string) $request->getBody(), true);
+                $this->requests[] = ['edge', $request->getMethod(), $request->getUri()->getPath(), $body];
+                $result = ['ok' => true, 'current_setid' => 2];
+                if (! $this->oldEdge) {
+                    $result['serving_country'] = $body['serving_country'] ?? null;
+                }
+
+                return Create::promiseFor(new Response(200, [], json_encode($result)));
+            }
+
+            unset($options['handler']);
+
+            return $node->sendAsync($request, $options);
+        }]);
+        (new \ReflectionProperty($runner, 'http'))->setValue($runner, $http);
+        $phase = new \ReflectionMethod($runner, 'phasePreflight');
+        $job = [
+            'tenant_shortuid' => 'france01',
+            'tenant_fqdn' => 'france01.example.com',
+            'source_instance_id' => 'inst1',
+            'dest_instance_id' => 'inst2',
+            'source_api_base_url' => 'http://node.test/api',
+            'dest_api_base_url' => 'http://dest.test/api',
+            'dest_sbc_dispatcher_setid' => 3,
+        ];
+        $result = $phase->invoke($runner, $job);
+        $this->assertSame('FR', $result['serving_country']);
+        $edgeRequests = array_values(array_filter($this->requests, fn ($r) => $r[0] === 'edge'));
+        $this->assertSame('FR', end($edgeRequests)[3]['serving_country']);
+
+        $this->oldEdge = true;
+        try {
+            $phase->invoke($runner, $job);
+            $this->fail('Expected old edge to fail');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('SBC did not confirm', $e->getMessage());
+        }
+
+        $this->oldEdge = false;
+        $state['destination'] = false;
+        try {
+            $phase->invoke($runner, $job);
+            $this->fail('Expected destination to fail');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('Destination does not support', $e->getMessage());
+        }
+    }
+
     public function test_old_edge_cannot_silently_ignore_country(): void
     {
         $this->oldEdge = true;

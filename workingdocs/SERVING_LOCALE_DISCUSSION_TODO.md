@@ -116,7 +116,7 @@ Work proceeds one phase at a time, stopping after each phase for review:
 3. Ordinary calls (items **1**, **2**, **3**, **6**) — implemented and committed on **`feat/country-presets`**.
 4. Emergency calls (item **7**) — implemented and committed on **`feat/country-presets`**, with SBC changes on **`feat/country-emergency`**. Outbound caller identity and hairpin handling (item **14**) are also committed there.
 5. Fraud detection (item **4**) and tenant allowed numbers — implemented and committed on **`feat/country-presets`**.
-6. Upgrades, country changes, and tenant moves (items **5**, **9**).
+6. Upgrades, country changes, and tenant moves (items **5**, **9**) — implemented and committed on **`feat/country-presets`**, with SBC admin changes on **`feat/country-emergency`**; awaiting review.
 7. Comprehensive lab run, including **P-Asserted-Identity** (item **14**) with a simulated carrier for external forwards, follow-me, transfers, withheld callers, and emergency callbacks, followed by verification of hairpin calls with real carriers.
 
 ## Separate topic

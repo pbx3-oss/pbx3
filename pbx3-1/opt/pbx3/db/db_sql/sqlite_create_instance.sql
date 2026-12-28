@@ -58,6 +58,17 @@ CREATE TABLE IF NOT EXISTS globals (
 "serving_country_config" TEXT
 );
 
+CREATE TABLE IF NOT EXISTS serving_country_audit (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ created_at TEXT NOT NULL,
+ actor TEXT NOT NULL,
+ tenant TEXT,
+ action TEXT NOT NULL,
+ from_country TEXT,
+ to_country TEXT,
+ details TEXT NOT NULL
+);
+
 /* messages table */
 CREATE TABLE IF NOT EXISTS tt_help_core (
 "pkey" TEXT PRIMARY KEY,

@@ -113,6 +113,17 @@ final class SbcFleetClient
         return $out;
     }
 
+    /** @return array<string, mixed> */
+    public function countryPreflight(string $tenantDomain, int $dispatcherSetid, string $country, string $dialCode): array
+    {
+        return $this->post('/fleet/preflight', [
+            'tenant_domain' => $tenantDomain,
+            'dest_dispatcher_setid' => $dispatcherSetid,
+            'serving_country' => TenantCountrySync::normalize($country),
+            'dial_code' => $dialCode,
+        ]);
+    }
+
     /**
      * Project tenant domain → dispatcher setid (adapter repointTenant).
      * Optional label / tenant_shortuid refresh attrs on the domain row.

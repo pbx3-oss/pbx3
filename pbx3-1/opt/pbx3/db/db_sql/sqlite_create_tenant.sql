@@ -159,7 +159,8 @@ CREATE TABLE IF NOT EXISTS cluster (
 "serving_country" TEXT,
 "serving_country_config" TEXT,
 "serving_country_prefixes" TEXT,
-"allowed_numbers" TEXT
+"allowed_numbers" TEXT,
+"serving_country_transform" TEXT
 );
 /* open/closed automation / day-parts windows */
 CREATE TABLE IF NOT EXISTS dateseg (
