@@ -67,6 +67,7 @@ $checks[] = [str_contains($sbr, 'Goto(Ingress,${EXTEN},1)'), 'non-tenant plus di
 $checks[] = [str_contains($sbr, 'exten => _XXX,1,NoOp(SBC domain route ${EXTEN})'), 'site-dial keeps 3-digit pattern'];
 $checks[] = [str_contains($sbr, 'Set(__PBX3_SITE_DIAL=YES)'), 'site-dial still sets SITE_DIAL'];
 $checks[] = [str_contains($sbr, 'exten => _XX,1,NoOp(SBC tenant dial ${EXTEN})'), '2-digit emergency can enter tenant'];
+$checks[] = [str_contains($sbr, 'exten => _XXXXXX,1,NoOp(SBC tenant dial ${EXTEN})'), '6-digit service codes can enter tenant'];
 $checks[] = [str_contains($sbr, 'exten => _XXXXXX.,1,NoOp(SBC tenant dial ${EXTEN})'), 'national/IDD length can enter tenant'];
 $checks[] = [str_contains($sbr, 'GotoIf($["${PBX3_RURI_HOST}"="france01.example.com"]?france01,${EXTEN},1)'), 'tenant FQDN maps to france01'];
 $checks[] = [! preg_match('/exten => _X\./', $sbr), 'open _X. is still absent'];

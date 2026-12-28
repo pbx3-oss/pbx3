@@ -2199,8 +2199,9 @@ HERE;
 				$this->OUT .= "\texten => _" . $pat . ",1,NoOp(SBC domain route \${EXTEN})\n";
 				$this->OUT .= $sbrBody;
 			}
-			// Phone-originated national / IDD / 2-digit emergency / longer service codes.
-			foreach (array('XX', 'XXXXXX.') as $pat) {
+			// Phone-originated national / IDD / 2-digit emergency / 6-digit and longer service codes.
+			// Asterisk '_XXXXXX.' matches seven or more digits, so six-digit codes need '_XXXXXX'.
+			foreach (array('XX', 'XXXXXX', 'XXXXXX.') as $pat) {
 				$this->OUT .= "\texten => _" . $pat . ",1,NoOp(SBC tenant dial \${EXTEN})\n";
 				$this->OUT .= $sbrOutbound;
 			}
