@@ -64,8 +64,10 @@ foreach (['pjsip_trunk_trusted.tmpl', 'pjsip_trunk_sndreg.tmpl', 'pjsip_trunk_rc
     $check($run([]) === $template, "$file older database unchanged");
     $check($run(['send_pai' => null]) === $template, "$file default unchanged");
     $enabled = $run(['send_pai' => 'YES']);
-    $check(substr_count($enabled, 'send_pai=yes') === 1 &&
-        preg_match('/type=endpoint\nsend_pai=yes/', $enabled) === 1, "$file enables PAI on endpoint");
+    $check(substr_count($enabled, 'send_pai=no') === 1 &&
+        substr_count($enabled, 'trust_id_outbound=yes') === 1 &&
+        preg_match('/type=endpoint\nsend_pai=no\ntrust_id_outbound=yes/', $enabled) === 1,
+        "$file injects split PAI from dialplan on serving-country trunks");
     $overlay = str_replace("type=endpoint\n", "type=endpoint\nsend_pai=yes\n", $template);
     $check($run(['send_pai' => null], $overlay) === $overlay, "$file preserves existing overlay");
     $disabled = $run(['send_pai' => 'NO'], $overlay);
@@ -75,7 +77,9 @@ foreach (['pjsip_trunk_trusted.tmpl', 'pjsip_trunk_sndreg.tmpl', 'pjsip_trunk_rc
 $egress = file_get_contents($root.'/etc/asterisk/templates/pjsip_trunk_egress.tmpl');
 $enabled = $m->invoke($gen, $egress, ['pkey' => 'Egress']);
 if ($fleet) {
-    $check(substr_count($enabled, 'send_pai=yes') === 1, 'fleet Egress sends identity to SBC');
+    $check(substr_count($enabled, 'send_pai=no') === 1 &&
+        substr_count($enabled, 'trust_id_outbound=yes') === 1,
+        'fleet Egress sends split identity to SBC');
     $overlay = str_replace("type=endpoint\n", "type=endpoint\nsend_pai=no\n", $egress);
     $check($m->invoke($gen, $overlay, ['pkey' => 'Egress']) === $overlay, 'fleet overlay preserved');
     $db->exec('UPDATE cluster SET serving_country=NULL');
@@ -83,4 +87,6 @@ if ($fleet) {
 } else {
     $check($enabled === $egress, 'solo Egress name does not enable PAI automatically');
 }
+$check(str_contains($source, 'PJSIP_PARSE_URI(\\${CHANNEL(pjsip,remote_uri)},host)'),
+    'PAID host is parsed from the remote URI');
 exit($failed ? 1 : 0);

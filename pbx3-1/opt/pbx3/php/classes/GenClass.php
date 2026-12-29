@@ -915,13 +915,25 @@ class genAsteriskObjects
 			return $buffer;
 		}
 
+		$splitPai = false;
+		if ($setting === 'yes') {
+			try {
+				$splitPai = (int) $this->dbh->query(
+					"SELECT count(*) FROM cluster WHERE coalesce(serving_country,'') <> ''"
+				)->fetchColumn() > 0;
+			} catch (PDOException $e) {
+				$splitPai = false;
+			}
+		}
+
 		$sections = preg_split('/(?=^\s*\[)/m', $buffer);
 		foreach ($sections as $i => $section) {
 			if (! preg_match('/^\s*type\s*=\s*endpoint\s*$/mi', $section)) {
 				continue;
 			}
 			$section = preg_replace('/^[ \t]*send_pai[ \t]*=.*(?:\r?\n|$)/mi', '', $section);
-			$identity = "send_pai=" . $setting;
+			// Serving-country calls set PAID separately from From in pbx3-pre-dial.
+			$identity = "send_pai=" . (($setting === 'yes' && $splitPai) ? 'no' : $setting);
 			if ($setting === 'yes') {
 				// Trusted carriers receive the asserted identity with a Privacy header
 				// when the caller withholds their number.
@@ -2094,9 +2106,20 @@ HERE;
 		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(remove,X-PBX3-Call)=)\n";
 		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,X-PBX3-Call)=\${PBX3_EDGE_CALL})\n";
 		$this->OUT .= "\tsame => n(returnaor),NoOp()\n";
-		$this->OUT .= "\tsame => n,GotoIf(\$[\"\${PBX3_RETURN_AOR}\"=\"\"]?alert)\n";
+		$this->OUT .= "\tsame => n,GotoIf(\$[\"\${PBX3_RETURN_AOR}\"=\"\"]?paid)\n";
 		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(remove,P-Asserted-Identity)=)\n";
 		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,P-Asserted-Identity)=<sip:\${PBX3_RETURN_AOR}>)\n";
+		$this->OUT .= "\tsame => n,Goto(alert)\n";
+		$this->OUT .= "\tsame => n(paid),GotoIf(\$[\"\${PBX3_PAID}\"=\"\"]?incarrier)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(remove,P-Asserted-Identity)=)\n";
+		$this->OUT .= "\tsame => n,Set(PBX3_PAID_HOST=\${PJSIP_PARSE_URI(\${CHANNEL(pjsip,remote_uri)},host)})\n";
+		$this->OUT .= "\tsame => n,GotoIf(\$[\"\${PBX3_PAID_HOST}\"=\"\"]?paidplain)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,P-Asserted-Identity)=<sip:\${PBX3_PAID}@\${PBX3_PAID_HOST}>)\n";
+		$this->OUT .= "\tsame => n,Goto(incarrier)\n";
+		$this->OUT .= "\tsame => n(paidplain),Set(PJSIP_HEADER(add,P-Asserted-Identity)=<sip:\${PBX3_PAID}>)\n";
+		$this->OUT .= "\tsame => n(incarrier),GotoIf(\$[\"\${PBX3_IN_CARRIER}\"=\"\"]?alert)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(remove,X-PBX3-In-Carrier)=)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,X-PBX3-In-Carrier)=\${PBX3_IN_CARRIER})\n";
 		$this->OUT .= "\tsame => n(alert),GotoIf(\$[\"\${PBX3_ALERT_INFO}\"=\"\"]?done)\n";
 		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,Alert-Info)=\${PBX3_ALERT_INFO})\n";
 		$this->OUT .= "\tsame => n(done),Return()\n";

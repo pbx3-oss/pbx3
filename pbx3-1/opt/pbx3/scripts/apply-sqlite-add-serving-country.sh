@@ -24,3 +24,5 @@ sqlite3 -cmd '.timeout 5000' "$DB" 'CREATE TABLE IF NOT EXISTS serving_country_a
 );'
 # Per-trunk P-Asserted-Identity. NULL preserves existing behavior and overlays.
 add_col trunks send_pai
+# Per-trunk From / PAID / Diversion overrides. Empty uses the default identity recipe.
+add_col trunks identity_policy

@@ -119,6 +119,7 @@ CREATE TABLE IF NOT EXISTS trunks (
     "transform" TEXT,				-- Outbound transformation mask (habit → wire / carrier face)
     "inbound_transform" TEXT,			-- Solo inbound DID normalize before Ingress (carrier face → +E.164)
     "send_pai" TEXT,				-- YES sends P-Asserted-Identity to the carrier
+    "identity_policy" TEXT,			-- Optional From/PAID/Diversion overrides for this carrier
     "cos_map" TEXT,				-- CoS-only exact mappings and non-emergency service codes
     "transport" TEXT DEFAULT 'udp',
     "trunkname" TEXT,				-- freeform trunkname

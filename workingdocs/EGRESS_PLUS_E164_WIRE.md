@@ -11,7 +11,7 @@ Fleet nodes dial PSTN only via the **Egress** trunk to the SBC. Carrier-specific
 | Field | Mechanism | Notes |
 |-------|-----------|--------|
 | **DNID** (dialled) | Egress / trunk **transformation mask** | pbx3cagi `Mangle` before `Dial` |
-| **CLID** | `outboundClip` (extension / cluster / trunk) | Tenants with a serving country send **+E.164** derived from that country; legacy tenants send the stored value. For tenants with a serving country, external hairpin calls preserve the original caller in **+E.164** and send the selected PBX caller ID in **Diversion**. Destination masks do **not** rewrite CLI |
+| **CLID** | `outboundClip` (extension / cluster / trunk) | Tenants with a serving country send **+E.164** derived from that country; legacy tenants send the stored value. Direct calls send the PBX caller ID on **From** and the tenant caller ID on **P-Asserted-Identity**. External hairpin calls preserve the original caller in **+E.164** on **From**, send the tenant caller ID on **P-Asserted-Identity**, and send the selected PBX caller ID in **Diversion**. Destination masks do **not** rewrite CLI |
 
 Store CLIDs as `+CC…` for that node’s serving country. Gamma/SBC PAID formatting is SBC outbound dialect, not a node mask.
 
