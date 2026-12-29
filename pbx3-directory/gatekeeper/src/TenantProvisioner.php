@@ -228,8 +228,8 @@ final class TenantProvisioner
         $clusterclid = null;
         if (array_key_exists('clusterclid', $body) && $body['clusterclid'] !== null) {
             $clusterclid = trim((string) $body['clusterclid']);
-            if ($clusterclid !== '' && ! preg_match('/^\d*$/', $clusterclid)) {
-                throw new \InvalidArgumentException('clusterclid must be digits only', 422);
+            if ($clusterclid !== '' && ! preg_match('/^\+?\d*$/', $clusterclid)) {
+                throw new \InvalidArgumentException('clusterclid must be +E.164 or digits only', 422);
             }
         }
         $localarea = null;
