@@ -33,6 +33,8 @@ Do **not** pull a big identity engine until a customer/compliance requirement fo
 
 ## Entry path — login chooser (final polish)
 
+**Next login UX (locked 2026-12-30, not scheduled):** one reception screen; no pre-login catalog list. **`SPA_RECEPTION_LOGIN_REQUIREMENTS.md`**.
+
 **Shipped (2026-07-15, S10.8):** login **chooser** is the first decision when fleet is configured (`VITE_INSTANCE_DIRECTORY_URL` + `VITE_FLEET_GATEKEEPER_URL`):
 
 | Choice | Auth | Lands in |

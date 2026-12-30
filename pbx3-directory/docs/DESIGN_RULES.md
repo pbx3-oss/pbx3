@@ -405,7 +405,7 @@ Important, but situational — do not treat as the same bar as Rules 1–14.
 **Agreed policy:**
 
 1. **v0 dev / golden** — public `catalog/*` prefix is acceptable with eyes open when FQDNs are already in DNS for LE and phones.
-2. **Production fleets that depend on SIP URI checking** — treat public catalog as **convenience vs obscurity** trade-off; prefer **Phase D private catalog** (auth before `GET`, or signed URLs) before MSP / multi-customer launch.
+2. **Production fleets** — public `catalog/*` is **not** a customer front door. Private catalog; tenant login uses Gatekeeper **point lookup** (fleet + tenant URL). Lock: **`pbx3/workingdocs/SPA_RECEPTION_LOGIN_REQUIREMENTS.md`** (2026-12-30). Lab / golden may keep a public prefix until that path is proven.
 3. **Minimize public index content** — use opaque **`id`**, human **`label`** (“Golden”), **`status`**; avoid enumerating every **tenant** `{shortuid}.{apex}` in a world-readable file if those names are SIP inspection targets. Instance **`fqdn`** / **`api_base_url`** may still be required for the admin picker after connect.
 4. **Do not conflate** “directory down” (Rule 3) with “hide SIP names” — break-glass **manual `api_base_url`** remains for operators who already know the node; that path does not require publishing names to the internet.
 5. **Registrar / onboarding** — document which FQDNs are written to catalog vs kept node-local only.
