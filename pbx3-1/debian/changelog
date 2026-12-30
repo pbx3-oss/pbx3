@@ -1,3 +1,15 @@
+pbx3 (0.0.7-1) noble; urgency=medium
+
+  * Floor catch-up with main since 0.0.6-12:
+    CoS convert to +E.164 before CAGI deny; serving-country presets,
+    emergency routing, caller identity, tenant CLID as +E.164 or national
+    digits; trunk CoS maps; fleet SbcDomainRoute and six-digit service
+    codes; country changes and tenant moves; CDR dest_normalized and
+    tenant allowed numbers; Home CDR direction.
+  * Pair with pbx3cagi 1.0.1-1. Break from 0.0.6-* floors.
+
+ -- Aelintra Telecom Limited <support@aelintra.com>  Wed, 30 Dec 2026 10:30:00 -0500
+
 pbx3 (0.0.6-12) noble; urgency=medium
 
   * Floor catch-up with main since 0.0.6-11:
