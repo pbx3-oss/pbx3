@@ -277,9 +277,9 @@ Same idea as previous PBX **`sndcreds`** and as many **third-party / vendor clou
 
 **Prior PBX note (2026-09-30):** the live tree **dropped** the post-send flip (`Once` → `No`) — that update block was commented out. pbx3 **restores** the flip when implementing §4.3 (do not copy the disabled path). Use proper comparison (`==`), prepared statements.
 
-**Factory reset / replace handset:** phone loses local config and needs secrets again. Operator must **reset provision state** for that extension/MAC (set back to **Once**) so the next GET re-sends ONCE stanzas. Resetting the phone **without** resetting provision state → phone boots, fetches config **without** password → register fails until state is cleared.
+**Factory reset / replace handset:** phone loses local config and needs secrets again. Operator must set **Provision credentials** back to **Once** and **Save** so the next GET re-sends ONCE stanzas. Resetting the phone **without** putting the extension back to **Once** → phone boots, fetches config **without** password → register fails until state is cleared.
 
-**Reset is server-side only (locked):** flip `sndcreds` (or equivalent) on the **home extension row** — no phone crypto. SPA **Reset provision state** next to **Last provisioned** (Phase **B1**). Also reset to **Once** on **SIP password regen**. Pain is operator forgetfulness, not engineering cost. Document in SPA/MkDocs; third-party RPS platforms use the same pattern.
+**Reset is server-side only (locked):** flip `sndcreds` (or equivalent) on the **home extension row** — no phone crypto. SPA uses the **Provision credentials** select (**Once** + **Save**); there is no separate Reset button. Also reset to **Once** on **SIP password regen**. Pain is operator forgetfulness, not engineering cost. Document in SPA/MkDocs; third-party RPS platforms use the same pattern.
 
 **HoR:** provision state (`sndcreds` or equivalent) lives on the **home** extension row with the secret — not in S3 / edge MAC index.
 

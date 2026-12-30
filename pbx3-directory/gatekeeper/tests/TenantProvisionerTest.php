@@ -45,6 +45,17 @@ final class TenantProvisionerTest extends TestCase
         ]);
     }
 
+    public function test_normalize_accepts_e164_clid(): void
+    {
+        $req = TenantProvisioner::normalizeRequest([
+            'instance_id' => 'inst1',
+            'pkey' => 'acme',
+            'description' => 'Acme',
+            'clusterclid' => '+441924919766',
+        ]);
+        $this->assertSame('+441924919766', $req['clusterclid']);
+    }
+
     public function test_resume_requires_shortuid_fqdn(): void
     {
         $this->expectException(\InvalidArgumentException::class);

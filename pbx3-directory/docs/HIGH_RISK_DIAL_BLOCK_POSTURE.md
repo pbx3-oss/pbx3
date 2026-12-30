@@ -7,7 +7,7 @@
 
 | Layer | Owns | Scope |
 |-------|------|--------|
-| **PBX CoS** | **Prevention HoR** — deny Asterisk patterns → congestion/Hangup | Per tenant; `defaultopen`/`defaultclosed=YES` so new phones inherit; SPA editable / removable |
+| **PBX CoS** | **Prevention HoR** — CAGI deny `+E.164` prefixes after Mangle → congestion/Hangup | Per tenant; `defaultopen`/`defaultclosed=YES` so new phones inherit; SPA editable / removable |
 | **Velocity** | **Detection + act** — CDR prefix surge → notify / `active=NO` | Same destination *set*, literal CDR prefixes (not `_` patterns) |
 | **SBC** | **No never-route floor in current plan** (deferred) | Sat/high-risk stay on **tenant CoS** so ops can open a paying satphone (etc.) per customer |
 | **Carrier** | Backstop geo-bar / fraud desk | Not our HoR |
@@ -15,7 +15,7 @@
 **Do not** put the full UK/US starter pack only on the SBC — tenant exceptions, solo sites, and UK **`070`** (looks like mobile) belong on the **home**. Evolve packs (S3 / seeds) and **adopt per tenant** so one customer can be relaxed without a fleet SBC bite.
 
 ```text
-Prevention (CoS deny patterns, seeded; per-tenant exceptions)
+Prevention (CoS +E.164 prefixes, seeded; per-tenant exceptions)
     → Detection (velocity on aligned prefixes)
         → Act (active=NO)
             ↔ Carrier fraud desk
@@ -27,10 +27,10 @@ Prevention (CoS deny patterns, seeded; per-tenant exceptions)
 
 Per tenant (locale pack):
 
-| pkey | cname (example) | dialplan (Asterisk) | defaults |
-|------|-----------------|---------------------|----------|
-| **`HR_UK070`** | High risk — UK personal 070 | `_070. _+4470. _076. _+4476.` | open+closed YES (UK pack) |
-| **`HR_OFFSHORE`** | High risk — offshore / IRSF | `_001268. _+1268. _00252. …` (UK `00`/`+`) or `_1268. _011252. …` (US) | open+closed YES |
+| pkey | cname (example) | prefixes | defaults |
+|------|-----------------|----------|----------|
+| **`HR_UK070`** | High risk — UK personal 070 | `+4470 +4476` | open+closed YES (UK pack) |
+| **`HR_OFFSHORE`** | High risk — offshore / IRSF | worldwide `+` list (`+1268 +252 …`); US pack also `+4470` | open+closed YES |
 
 SPA: **Class of Service** list shows these like any other rule (stable **`pkey`** + **cname** explain what they deny). Operator can clear `default*`, detach from phones, or edit patterns (liability unlock ≈ remove/narrow the rule). SPA-created custom rules omit operator key — API sets **`pkey = shortuid`**; seeds keep the `HR_*` names for upsert.
 
@@ -45,7 +45,7 @@ SPA: **Class of Service** list shows these like any other rule (stable **`pkey`*
 | `php artisan pbx3:cos-highrisk-seed --tenant=…` | Backfill one tenant |
 | `php artisan pbx3:cos-highrisk-seed --all` | Backfill all tenants |
 
-Pattern sources: `pbx3api/config/cos/highrisk-*-starter.dialplan` (keep aligned with velocity prefix seeds).
+Prefix sources: `pbx3api/config/cos/highrisk-*-starter.dialplan` (keep aligned with velocity prefix seeds). Locale `uk|us` only chooses whether to seed `HR_UK070`; the offshore list is locale-neutral. Call path: **`COS_E164_CAGI_REQUIREMENTS.md`**.
 
 ## SBC never-route (optional — **deferred 2026-08-11**)
 

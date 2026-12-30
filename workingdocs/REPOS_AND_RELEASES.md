@@ -53,6 +53,7 @@
 
 | Label | pbx3 package | pbx3 | pbx3api | pbx3spa | pbx3cagi | Notes |
 |-------|--------------|------|---------|---------|----------|-------|
+| **Serving-country floor (2026-12-30)** | **0.0.7-1** | `main` | `main` | `main` (Pages) | **1.0.1-1** | CoS after +E.164 and serving-country numbering. Break from **0.0.6-*** / **1.0.0-***. Homes are not apt-upgraded by the floor merge. |
 | **PBX3 Lab 2026.09** (first umbrella) | **0.0.6-9** | **`lab-2026.09`** + floor **`pbx3-0.0.6-9`** | **`lab-2026.09`** | **`lab-2026.09`** | **1.0.0-23** + **`lab-2026.09`** + floor **`pbx3cagi-1.0.0-23`** | First named bundle (`pbx3-oss`). Same tag on **pbx3-docs**, **pbx3sbc**, **pbx3sbc-admin**. Operator docs: https://pbx3-oss.github.io/pbx3-docs/ · doctrine § C. |
 | **Golden floor (2026-09-27)** | **0.0.6-8** | (prior) | tip | tip | **1.0.0-22** | CoS profiles. |
 
@@ -83,8 +84,8 @@ Historical pain: bumping a fat **main** `.deb` for every biggish patch. Forerunn
 
 | Component | Cadence |
 |-----------|---------|
-| **pbx3cagi** | **Deb-first** — new floor when the binary moves; rare is good. **`Architecture: all`** with **amd64 + arm64** AGI binaries (build: lab **`.213` amd64** + **`.78` arm64** — see **`pbx3cagi/README.md` § Packaging**; golden = fallback). **Git regress window:** keep **last three** release `.deb`s force-added on `main`; drop the oldest when adding a new one. |
-| **pbx3** | **Release / AMI / try-it floors** as `.deb` (pin + Depends). **Between floors:** tip / rsync under `/opt/pbx3` is first-class (lab + hotfix). Do not invent `0.0.x-N` for every patch. Tip SHAs → private ops tip ledger. **`0.0.6-11`:** `upload_progress=Off` baked (**#6b**) + SbcDomainRoute fixed-width digit R-URI. |
+| **pbx3cagi** | **Deb-first** — new floor when the binary moves; rare is good. **`Architecture: all`** with **amd64 + arm64** AGI binaries (build: lab **`.90` amd64** + **`.94` arm64** — see **`pbx3cagi/README.md` § Packaging**; golden = fallback). **Git regress window:** keep **last three** release `.deb`s force-added on `main`; drop the oldest when adding a new one. Current floor **`1.0.1-1`**. |
+| **pbx3** | **Release / AMI / try-it floors** as `.deb` (pin + Depends). **Between floors:** tip / rsync under `/opt/pbx3` is first-class (lab + hotfix). Do not invent `0.0.x-N` for every patch. Tip SHAs → private ops tip ledger. **`0.0.7-1`:** serving-country / CoS floor catch-up with `main` since **`0.0.6-12`**. Pair with CAGI **`1.0.1-1`**. |
 | **pbx3api** | Clone-at-tag / tip; optional `.deb` deferred (**TODO #6** / try-it D6). |
 
 Detail: **`FLEET_TRYIT_DEPLOYMENT_REQUIREMENTS.md`** § Public GitHub org vs packages.

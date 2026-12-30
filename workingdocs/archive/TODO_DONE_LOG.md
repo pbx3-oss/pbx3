@@ -7,13 +7,25 @@ Archived **2026-08-03** — 157 checked-off entries from TODO.md.
 
 ---
 
+## Closed items (2026-12-30)
+
+0aa. ~~**Instance Fail2ban panel in the SPA**~~ — **done:** System → Fail2ban on **`main`**. Jail status, banned IPs, unban, ignoreip whitelist, Asterisk jail enable. Lab 2026-12-23 px1 solo panel look OK; Asterisk jail left off. Audit: **`pbx3spa/workingdocs/SAIL65_PANEL_GAP_AUDIT.md` §6**.
+
+## Closed items (2026-12-27)
+
+0ai. **Investigate `VelocityOffHoursTest` failure** — done on **`feat/country-presets`**. Test issue: an empty windows list uses the default weekend windows. The test now checks calls outside the configured window and includes a positive control.
+
 ## Closed items (2026-12-20 garden)
 
 Moved from live **`TODO.md`**: struck-through suggested-order rows and checked **Open items**.
 
 ### Suggested order (done)
 
-0aa. ~~**Instance Fail2ban panel in the SPA**~~ — **done (2026-12-23):** System → Fail2ban on `main` (pbx3 **#35**, pbx3api **#10**, pbx3spa **#29**). Status, unban, whitelist extras, Asterisk jail enable. Privileged work is `fail2ban-ctl.sh` via syshelper. Mail toggle out of this slice. SBC admin Fail2ban unchanged. **Lab (px1 solo):** panel look OK; Asterisk jail left off. Audit: **`pbx3spa/workingdocs/SAIL65_PANEL_GAP_AUDIT.md` §6**.  
+0af. ~~**Home CDR direction**~~ — **done (2026-12-26):** inbound / internal / outbound on Instance **Home** on **`main`** (pbx3 **#48** `3ee8dac`, api **#16** `785be39`, spa **#42**). Also merged AMI drain api **#17**, live TTL api **#15**, digit-leading shortuid api **#18**, and spa **#41** 5s live poll. Spec: **`HOME_CDR_DIRECTION_REQUIREMENTS.md`**. Pages live on **app.pbx3.com**.
+
+SPA panel pills + Users admin-delete (2026-12-25): Tenant edit Active on the title-line pill; Trunk Settings Active duplicate removed; Globals Class of Service and Network booleans use FormToggle. Users Create/Edit abilities and allowed tenants use FormToggle. Users with the `admin` ability cannot be deleted (SPA hides Delete; API `422`). Lock: **`pbx3spa/workingdocs/INSTANCE_USER_PRIVILEGES_REQUIREMENTS.md`**. Spa **#37** / **#38** / **#39**, api **#13**.
+
+0ad. ~~**Instance users, authorization, and privileges**~~ — **done (2026-12-24):** Desk-user self-service on **`main`** (pbx3 **#41** `10f1e8c`, api **#12** `9abcc80`, spa **#33** `7b9e109`). Ability **`desk`**; optional one-to-one `users.extension_id` → `ipphone.id`; Users Create/Edit desk link; My desk (fields, voicemail, own recordings listen-only, own CDR + callback, click-to-call, reboot/sync). Desk-only Home = My desk. Spec: **`pbx3spa/workingdocs/INSTANCE_USER_PRIVILEGES_REQUIREMENTS.md`**. Tenant-managed desk users stay later.  
 0w. ~~**PJSIP send-registration trunk auth**~~ — **done (2026-12-23):** Code on `main` (`31fa91b`): `pjsip_trunk_sndreg.tmpl` endpoint uses `outbound_auth=$trunk` (`rcvreg` keeps `auth=`; `egress`/`trusted` have no auth). **Lab (2026-12-22) px1 solo:** carrier SNDREG registered with `outbound_auth`; overlay empty; outbound + inbound DID + two-way audio proven. Optional From-URI for carriers that return **`403 Spoofed From-URI Detected`** stays **`trunks.pjsip_overlay`** (`from_user` / `from_domain` on the endpoint); stock tmpl does **not** default those keys. Offline overlay merge/xlate already covered in `genclass-sndreg-and-transport-bind-test.php`. Lab note: REGISTER Contact user still defaults to `s` (carrier OPTIONS **404**); DID INVITE still matched Ingress.  
 0x. ~~**PJSIP transport ignores `staticipv4`**~~ — **done (2026-12-21):** Bind + Save-time host apply on `main` (pbx3 **#18** / pbx3api **#7** / spa **#18**). Save/Commit run `apply-staticipv4.php` (`/32` add/remove); boot `pbx3-staticipv4.service` restores it; Local IP stays the primary LAN address. Network shows header **Commit** (spa **#20**). **Lab (px1 solo):** set/reboot/calls OK on the static address; clear → `/32` gone, bind `0.0.0.0`, desks re-registered on Local IP, calls OK. Help: pbx3 **#20**; MkDocs: docs **#5**.  
 0r. ~~**S6.2 shared admin SPA on GitHub Pages**~~ — **done (2026-09-28):** **`https://app.pbx3.com`**; catalog CORS on org bucket; runtime fleet catalog switch (not one build per bucket); builders do **not** host their own SPA. Locks: **`DESIGN_RULES.md`** SPA hosting · **`OPEN_SOURCE_GITHUB_SETUP.md`** · MkDocs install/sign-in.  

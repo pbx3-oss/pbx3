@@ -32,6 +32,8 @@ expect('tenantIdentifierIsActive helper exists', strpos($src, 'function tenantId
 expect('SYSPASS sourced from default cluster syspass', strpos($src, "(\$crow['pkey'] ?? '') === 'default'") !== false
 	&& strpos($src, "\$name === 'syspass'") !== false);
 expect('genExtensionsGlobals does not read globals.syspass for SYSPASS', !preg_match('/\$this->globals\[[\'"]syspass[\'"]\]/', $src));
+expect('displayglobals omits unused globals.operator', !preg_match('/\$displayglobals\s*=\s*array\([^)]*"operator"/', $src));
+expect('displayglobals omits unused globals.sysop', !preg_match('/\$displayglobals\s*=\s*array\([^)]*"sysop"/', $src));
 expect('genExtensionsEndpoints skips inactive tenants', preg_match('/function genExtensionsEndpoints\(\)\s*\{[\s\S]*?clusterRowIsActive\(\$row\)/', $src) === 1);
 expect('PJSIP phones skip inactive tenants', substr_count($src, "tenantIdentifierIsActive(\$row['cluster'] ?? '')") >= 2);
 expect('queues skip inactive tenants', strpos($src, 'function genQueues') !== false

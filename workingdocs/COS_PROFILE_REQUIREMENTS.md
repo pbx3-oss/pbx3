@@ -2,7 +2,8 @@
 
 **Status:** **Shipped on `main` 2026-09-27** — Slices A–F + Q6. Package floor **pbx3 0.0.6-8** (cagi unchanged **1.0.0-22**).  
 **Scope:** Tenant outbound **deny** CoS — assignment model + GenAst dialplan shape. Repos: **pbx3**, **pbx3api**, **pbx3spa**, **private offline migrate tool**, **pbx3-docs**.  
-**Not:** CAGI, SBC / Gatekeeper, per-mode (lunch) CoS matrices, allow-list OutRoutes as CoS, Follow-me, velocity (stays detection/act).  
+**Not:** SBC / Gatekeeper, per-mode (lunch) CoS matrices, allow-list OutRoutes as CoS, Follow-me, velocity (stays detection/act).  
+**Call path (2026-12-26):** deny moved to CAGI after `+E.164` — **`COS_E164_CAGI_REQUIREMENTS.md`**. Profiles / Tenant-wide / After-hours unchanged.  
 **Related:** **`TIME_BASED_ROUTING_REQUIREMENTS.md`** §5.10 / Q8 (binary CoS cue) · **`HIGH_RISK_DIAL_BLOCK_POSTURE.md`** · **`AST_CONFIG_GENERATOR_SUBPROJECT.md`** (O(phones) CoS debt) · SPA backlog **`pbx3spa/workingdocs/LEGACY_PBX_PANEL_BACKLOG.md`** · private audit **`~/GiT/pbx3-ops/devdocs/pbx3api/workingdocs/COS_AUDIT_PROTOTYPE.md`**.
 
 **Lab hosts**
@@ -175,6 +176,8 @@ Junction shape (illustrative — exact table names at implement):
 
 ### 4.6 GenAst / PJSIP shape
 
+**Amended 2026-12-26:** deny moved to CAGI after `+E.164` (**`COS_E164_CAGI_REQUIREMENTS.md`**). Phones use the tenant context; GenAst emits no `COS_*` contexts. Profile lists, Tenant-wide, and After-hours still apply at CAGI. The dialplan shape below is historical.
+
 ```text
 PJSIP context = COS_{clst}_{profile_pkey}
 
@@ -297,7 +300,7 @@ Do **not** mix with Follow-me, CAGI Phase 4, or other dial-locus rewrites.
 | **Q7** | Missing profile | GenAst falls back to **default profile** |
 | **Q8** | Junction tables | Keep through track; GenAst ignores once profiles authoritative; drop only after merge confidence (optional later) |
 | **Q9** | previous PBX | Junction copy + **same fingerprint convert** |
-| **Q10** | CAGI / SBC | **Out of scope** |
+| **Q10** | CAGI / SBC | **Amended 2026-12-26:** CAGI owns deny after `+E.164` (**`COS_E164_CAGI_REQUIREMENTS.md`**). SBC still out of scope |
 | **Q11** | Lab | **Golden only** until F |
 | **Q12** | Branch name | **`cos-profiles`** |
 | **Q13** | Tenant-wide default | **OFF** on SPA create (reject previous PBX Override default ON). High-risk seed sets Tenant-wide **ON** for `HR_*` |
@@ -335,7 +338,7 @@ Do **not** mix with Follow-me, CAGI Phase 4, or other dial-locus rewrites.
 
 - Per-day-part CoS matrices.  
 - Dropping After-hours / time-aware CoS “to simplify” (§1.1).  
-- AGI CheckCos every outbound dial as primary design.  
+- ~~AGI CheckCos every outbound dial as primary design.~~ **Superseded 2026-12-26** — see **`COS_E164_CAGI_REQUIREMENTS.md`**.  
 - Allow-list OutRoute as replacement for deny CoS.  
 - Fleet/SBC never-route as CoS substitute (already deferred in high-risk posture).  
 - Auto-merge of migrated profile names into pretty “Staff/Lobby” without operator edit.  

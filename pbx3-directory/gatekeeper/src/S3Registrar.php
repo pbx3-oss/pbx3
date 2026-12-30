@@ -461,6 +461,13 @@ final class S3Registrar implements MacIndexPersistence
             }
         }
 
+        if (array_key_exists('serving_country', $record)) {
+            if ($record['serving_country'] === null || $record['serving_country'] === '') {
+                unset($record['serving_country']);
+            } else {
+                $record['serving_country'] = TenantCountrySync::normalize($record['serving_country']);
+            }
+        }
         $shortuid = (string) $record['shortuid'];
         $now = $this->nowIso();
         $metaKey = "tenants/{$shortuid}/meta.json";

@@ -5,7 +5,15 @@
 **Research:** ops **`TELEPHONE_FRAUD_RESEARCH.md`** §7 · Uboss snapshot · UK **`070`**.  
 **Spec:** **`FLEET_TOLL_FRAUD_VELOCITY_REQUIREMENTS.md`**.
 
-Matcher: CDR `dst` **prefix** (`LIKE prefix%`). Include **every dial form** your site actually writes into `master.db`.
+Matcher for legacy tenants: CDR `dst` **prefix** (`LIKE prefix%`). Include **every dial form** your site actually writes into `master.db`.
+
+## Tenants with a serving country (2026-12-27)
+
+CAGI records `dst_normalized`, an optional `dst_normalized_alt` when the dialed and sent destinations differ, and the responsible `dst_tenant` in `master.db`. The original dialed digits remain in `dst`. Both velocity scanners match the normalized destinations. Older CDRs are normalized at scan time using the tenant's country.
+
+`pbx3api/app/Services/Cdr/VelocityCountryRules.php` defines the common worldwide list and premium-rate ranges for GB, IE, US, CA, FR, DE, and NL. Custom countries use the worldwide list. Configured fleet or local prefixes are added after conversion to **+E.164**; the default UK premium list (`0900,+44900,0044900`) is replaced by the tenant country's premium ranges. Use **+E.164** for additional prefixes that apply across countries. Legacy tenants retain the matching described below.
+
+Both velocity scanners exclude exact numbers listed in the responsible tenant's **`cluster.allowed_numbers`**. If a CDR contains two different destinations, each is checked separately. See **`SERVING_LOCALE_DISCUSSION_TODO.md`** item **4**.
 
 **CoS still primary** — these seeds are for **velocity surge** (notify / ACT), not a full Uboss-sized bar list.
 

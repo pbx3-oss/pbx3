@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS "users"(
   /* cluster added to handle cluster migration */
   "cluster" varchar DEFAULT "default",
   "endpoint" varchar DEFAULT null,
+  "extension_id" TEXT DEFAULT NULL,
   "name" varchar not null,
   "email" varchar not null,
   "email_verified_at" datetime,
@@ -26,6 +27,7 @@ CREATE TABLE IF NOT EXISTS "users"(
   "role" varchar DEFAULT null
 );
 CREATE UNIQUE INDEX "users_email_unique" on "users"("email");
+CREATE UNIQUE INDEX IF NOT EXISTS "users_extension_id_unique" on "users"("extension_id") WHERE "extension_id" IS NOT NULL;
 CREATE TABLE IF NOT EXISTS "password_reset_tokens"(
   "email" varchar not null,
   "token" varchar not null,

@@ -431,7 +431,8 @@ final class DidInventory
             $fqdn,
             $setid,
             trim((string) ($meta['pkey'] ?? $meta['label'] ?? '')) ?: null,
-            $shortuid !== '' ? $shortuid : null
+            $shortuid !== '' ? $shortuid : null,
+            TenantCountrySync::fromCatalog($meta)
         );
     }
 

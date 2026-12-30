@@ -113,7 +113,7 @@ UK multi-accept / strict-plus become **mask sets** over `(CC, seize, IDD)`, not 
 | Preset | inbound_accept | outbound_dial | CLI network | CLI presentation | privacy |
 |--------|----------------|---------------|-------------|------------------|---------|
 | `uk-magrathea` | plus_e164, e164_digits, uk_national, uk_idd | plus_e164 | plus_e164 → **paid** | plus_e164 → **rpid** (if ≠ network) | privacy_id |
-| `uk-gamma` | plus_e164, e164_digits, uk_national, uk_idd | plus_e164 | plus_e164 → **paid** | same as network (From aligned) | privacy_id |
+| `uk-gamma` | plus_e164, e164_digits, uk_national, uk_idd | plus_e164 | plus_e164 → **paid** | From kept as presentation (default identity recipe) | privacy_id |
 | `strict-plus-e164` | plus_e164 only | plus_e164 | plus_e164 → paid | same | privacy_id |
 | `none` / unset | best-effort UK multi-accept | leave / strip+ for routing only | unchanged | unchanged | — |
 
