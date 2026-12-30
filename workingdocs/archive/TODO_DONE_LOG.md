@@ -7,6 +7,10 @@ Archived **2026-08-03** — 157 checked-off entries from TODO.md.
 
 ---
 
+## Closed items (2026-12-30)
+
+0aa. ~~**Instance Fail2ban panel in the SPA**~~ — **done:** System → Fail2ban on **`main`**. Jail status, banned IPs, unban, ignoreip whitelist, Asterisk jail enable. Lab 2026-12-23 px1 solo panel look OK; Asterisk jail left off. Audit: **`pbx3spa/workingdocs/SAIL65_PANEL_GAP_AUDIT.md` §6**.
+
 ## Closed items (2026-12-27)
 
 0ai. **Investigate `VelocityOffHoursTest` failure** — done on **`feat/country-presets`**. Test issue: an empty windows list uses the default weekend windows. The test now checks calls outside the configured window and includes a positive control.
