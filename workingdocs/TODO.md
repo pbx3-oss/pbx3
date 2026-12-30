@@ -1,6 +1,6 @@
 # PBX3 ToDo list
 
-**Last updated:** 2026-12-30 (0aa Fail2ban closed; floor **pbx3 0.0.7-1** / **CAGI 1.0.1-1**)
+**Last updated:** 2026-12-30 (0ag on `main`; floor **pbx3 0.0.7-1** / **CAGI 1.0.1-1**)
 **Branch:** Product **`main`** (feature branch + PR only). Private session state: **`~/GiT/pbx3-ops`**. Cloud SPA: **https://app.pbx3.com** (prefer Pages over Vite for multi-PBX hop).
 
 **New session:** suggested “what next?” + open items named in handoff Resume. Closed ledger: **`archive/TODO_DONE_LOG.md`**.
