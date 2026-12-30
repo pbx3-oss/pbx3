@@ -1,6 +1,6 @@
 # CoS after +E.164 — CAGI deny (lock 2026-12-26)
 
-**Status:** Locked for implementation. No live customers — no dual-path / habit-compat window.  
+**Status:** Locked. On **`main`**. Floor pair: CAGI **1.0.1-1** and pbx3 **0.0.7-1**. No live customers — no dual-path / habit-compat window.  
 **Amends:** **`COS_PROFILE_REQUIREMENTS.md`** Q10 / §11 (CAGI was out of scope; AGI CheckCos was rejected). Profiles, Standard / After-hours, Tenant-wide, Default profile, and `cosstart` stay.  
 **Related:** **`HIGH_RISK_DIAL_BLOCK_POSTURE.md`** · **`NUMBER_WIRE_POLICY.md`** · **`EGRESS_PLUS_E164_WIRE.md`**.
 
