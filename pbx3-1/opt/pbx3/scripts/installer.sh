@@ -2,6 +2,30 @@
 
 . /opt/pbx3/scripts/bashconfig
 
+# Require an explicit serving country before changing a fresh installation.
+_COUNTRY_CLI="$SYSPATH/php/utilities/serving-country.php"
+_COUNTRY_FILE=""
+_COUNTRY_NEEDED=0
+if [ ! -f "$SYSDB" ]; then
+    _COUNTRY_NEEDED=1
+elif [ -f "$_COUNTRY_CLI" ] && command -v sqlite3 >/dev/null 2>&1; then
+    if sqlite3 "$SYSDB" "PRAGMA table_info(globals);" 2>/dev/null | awk -F'|' '{print $2}' | grep -qx serving_country_state; then
+        [ "$(sqlite3 "$SYSDB" "SELECT serving_country_state FROM globals LIMIT 1;")" = "pending" ] && _COUNTRY_NEEDED=1
+    fi
+fi
+if [ "$_COUNTRY_NEEDED" -eq 1 ]; then
+    if ! command -v php >/dev/null 2>&1 || [ ! -f "$_COUNTRY_CLI" ]; then
+        echo "ERROR: PHP and $_COUNTRY_CLI are required to select the serving country." >&2
+        exit 1
+    fi
+    _COUNTRY_FILE=$(mktemp /tmp/pbx3-country.XXXXXX) || exit 1
+    if ! php "$_COUNTRY_CLI" prepare "$_COUNTRY_FILE"; then
+        rm -f "$_COUNTRY_FILE"
+        exit 1
+    fi
+    trap 'rm -f "$_COUNTRY_FILE"' EXIT
+fi
+
 # Need to create the work directories in etc/asterisk:-
 # callparks, endpoints, iax_trunks, queues, trunks
 [ ! -d $SYSPATH/etc/asterisk/callparks ] && mkdir -p $SYSPATH/etc/asterisk/callparks
@@ -277,6 +301,10 @@ if [ "$_DB_ALREADY" -eq 0 ]; then
     chmod 775 $DBPATH
     chmod 664 $SYSDB
     _APPLY_IDENT=1
+    php "$_COUNTRY_CLI" pending "$SYSDB" || {
+        echo "ERROR: could not initialize serving country selection." >&2
+        exit 1
+    }
 else
     echo "Existing $SYSDB: skipping reloader.sh (tenant data and instance FQDN are preserved)."
     chmod 775 $DBPATH 2>/dev/null || true
@@ -297,6 +325,28 @@ else
             exit 1
         fi
     fi
+fi
+
+if [ -n "$_COUNTRY_FILE" ]; then
+    php "$_COUNTRY_CLI" apply "$SYSDB" "$_COUNTRY_FILE" || {
+        echo "ERROR: could not apply serving country." >&2
+        exit 1
+    }
+    rm -f "$_COUNTRY_FILE"
+    _COUNTRY_FILE=""
+    if [ -x "$SCRIPTS/genAst.sh" ]; then
+        "$SCRIPTS/genAst.sh" || {
+            echo "ERROR: could not generate Asterisk configuration for the serving country." >&2
+            exit 1
+        }
+    fi
+elif [ -n "${PBX3_COUNTRY:-}" ]; then
+    echo "Note: existing instance numbering settings are preserved; PBX3_COUNTRY was not applied." >&2
+fi
+if [ "$_DB_ALREADY" -eq 1 ] && [ -f "$_COUNTRY_CLI" ] && command -v php >/dev/null 2>&1; then
+    php "$_COUNTRY_CLI" upgrade "$SYSDB" || {
+        echo "WARNING: could not assign serving countries to existing tenants." >&2
+    }
 fi
 
 # Site name (friendly Name → globals.sitename). Prompt on first provision / identity apply when unset.

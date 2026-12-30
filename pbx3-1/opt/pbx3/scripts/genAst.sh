@@ -12,6 +12,12 @@ if [ -z "${PBX3_SBC_EGRESS_HOST:-}" ] && command -v sqlite3 >/dev/null 2>&1; the
   fi
 fi
 
+if [ -f /opt/pbx3/scripts/apply-sqlite-add-cdr-normalized.sh ] && [ -f /var/log/asterisk/master.db ]; then
+	/bin/sh /opt/pbx3/scripts/apply-sqlite-add-cdr-normalized.sh || {
+		echo "WARNING: could not add normalized destination columns to the CDR database" >&2
+	}
+fi
+
 /usr/bin/logger Regenerating Asterisk
 
 php $ASTGEN

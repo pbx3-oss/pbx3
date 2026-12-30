@@ -213,6 +213,19 @@ class genAsteriskObjects
 	{
 		$path = ASTPATH . '/indications.conf';
 		$dial = IndicationsCountry::defaultTenantDialCode(is_array($this->cluster) ? $this->cluster : []);
+		$hasDefaultTenant = false;
+		foreach (is_array($this->cluster) ? $this->cluster : [] as $clusterRow) {
+			if (($clusterRow['pkey'] ?? '') === 'default') {
+				$hasDefaultTenant = true;
+				break;
+			}
+		}
+		if (!$hasDefaultTenant && !empty($this->globals['serving_country_config'])) {
+			$countryConfig = json_decode((string) $this->globals['serving_country_config'], true);
+			if (is_array($countryConfig) && !empty($countryConfig['dial_code'])) {
+				$dial = $countryConfig['dial_code'];
+			}
+		}
 		$result = IndicationsCountry::applyToFile($path, $dial);
 		$zone = $result['zone'] ?? '-';
 		$this->helper->logIt(
@@ -670,6 +683,7 @@ class genAsteriskObjects
 			);
 			if ($pjsipTrunkBuff) {
 				$this->xlatePjsipBuff($pjsipTrunkBuff,$row);
+				$pjsipTrunkBuff = $this->applyTrunkPai($pjsipTrunkBuff, $row);
 			}
 		
 
@@ -864,6 +878,76 @@ class genAsteriskObjects
 			}
 		}
 		return true;
+	}
+
+	/** Set P-Asserted-Identity on the trunk endpoint after applying its overlay. */
+	private function applyTrunkPai(string $buffer, array $row): string
+	{
+		$fleetEgress = $this->isFleetMode() &&
+			(in_array((string) ($row['pkey'] ?? ''), ['Egress', 'EgressFailover'], true));
+		$setting = null;
+
+		if ($fleetEgress) {
+			// Fleet carriers receive their identity format from the SBC.
+			// An explicit overlay on the fleet trunk remains authoritative.
+			if (preg_match('/^\s*send_pai\s*=/mi', $buffer)) {
+				return $buffer;
+			}
+			try {
+				$count = (int) $this->dbh->query(
+					"SELECT count(*) FROM cluster WHERE coalesce(serving_country,'') <> ''"
+				)->fetchColumn();
+				if ($count > 0) {
+					$setting = 'yes';
+				}
+			} catch (PDOException $e) {
+				// Older database without serving-country columns.
+			}
+		} else {
+			$value = strtoupper(trim((string) ($row['send_pai'] ?? '')));
+			if ($value === 'YES') {
+				$setting = 'yes';
+			} elseif ($value === 'NO') {
+				$setting = 'no';
+			}
+		}
+		if ($setting === null) {
+			return $buffer;
+		}
+
+		$splitPai = false;
+		if ($setting === 'yes') {
+			try {
+				$splitPai = (int) $this->dbh->query(
+					"SELECT count(*) FROM cluster WHERE coalesce(serving_country,'') <> ''"
+				)->fetchColumn() > 0;
+			} catch (PDOException $e) {
+				$splitPai = false;
+			}
+		}
+
+		$sections = preg_split('/(?=^\s*\[)/m', $buffer);
+		foreach ($sections as $i => $section) {
+			if (! preg_match('/^\s*type\s*=\s*endpoint\s*$/mi', $section)) {
+				continue;
+			}
+			$section = preg_replace('/^[ \t]*send_pai[ \t]*=.*(?:\r?\n|$)/mi', '', $section);
+			// Serving-country calls set PAID separately from From in pbx3-pre-dial.
+			$identity = "send_pai=" . (($setting === 'yes' && $splitPai) ? 'no' : $setting);
+			if ($setting === 'yes') {
+				// Trusted carriers receive the asserted identity with a Privacy header
+				// when the caller withholds their number.
+				$section = preg_replace('/^[ \t]*trust_id_outbound[ \t]*=.*(?:\r?\n|$)/mi', '', $section);
+				$identity .= "\ntrust_id_outbound=yes";
+			}
+			$sections[$i] = preg_replace(
+				'/^([ \t]*type[ \t]*=[ \t]*endpoint[ \t]*)$/mi',
+				"$1\n" . $identity,
+				$section,
+				1
+			);
+		}
+		return implode('', $sections);
 	}
 
 	private function isFleetMode(): bool
@@ -1460,6 +1544,124 @@ private function genExtensionsCoS()
 		
 private function genExtensionsEndpoints()
 {
+    $start = strlen($this->OUT);
+    $result = $this->genExtensionsEndpointsBase();
+    if (is_string($result) && $result !== '') {
+        return $result;
+    }
+    $before = substr($this->OUT, 0, $start);
+    $generated = substr($this->OUT, $start);
+    $parts = preg_split('/(?=^\[)/m', $generated);
+    $tenants = [];
+    foreach ($this->cluster as $row) {
+        if (! empty($row['serving_country']) && $this->clusterRowIsActive($row)) {
+            $tenants[(string) $row['shortuid']] = $row;
+        }
+    }
+    if ($tenants === []) {
+        return $result;
+    }
+
+    $globalEmergency = '';
+    try {
+        $g = $this->dbh->query("SELECT emergency FROM globals WHERE pkey='global'")->fetch(PDO::FETCH_ASSOC);
+        $globalEmergency = (string) ($g['emergency'] ?? '');
+    } catch (PDOException $e) {
+        // Older test databases may not contain globals.
+    }
+
+    $trunks = [];
+    try {
+        $trunks = $this->dbh->query("SELECT * FROM trunks WHERE active='YES' ORDER BY pkey")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        return $e->getMessage();
+    }
+
+    foreach ($parts as $i => $part) {
+        if (! preg_match('/^\[([^\]]+)\]/', $part, $m)) {
+            continue;
+        }
+        $context = $m[1];
+        if (! isset($tenants[$context])) {
+            continue;
+        }
+        $tenant = $tenants[$context];
+        $list = isset($tenant['emergency']) ? (string) $tenant['emergency'] : $globalEmergency;
+        $numbers = [];
+        foreach (preg_split('/[\s,]+/', trim($list), -1, PREG_SPLIT_NO_EMPTY) as $n) {
+            if (preg_match('/^[0-9]{2,6}$/D', $n) && ! in_array($n, $numbers, true)) {
+                $numbers[] = $n;
+            }
+        }
+
+        $lines = explode("\n", $part);
+        $kept = [];
+        $skip = false;
+        $existing = [];
+        foreach ($lines as $line) {
+            if (preg_match('/^\s*exten\s*(?:=>|=)\s*([^,]+),/', $line, $e)) {
+                $ext = trim($e[1]);
+                $skip = in_array($ext, $numbers, true);
+                if ($skip) {
+                    continue;
+                }
+                $existing[] = $ext;
+            } elseif (preg_match('/^\s*same\s*(?:=>|=)/', $line)) {
+                if ($skip) {
+                    continue;
+                }
+            }
+            $kept[] = $line;
+        }
+
+        $add = "\n; Tenant emergency numbers\n";
+        foreach ($numbers as $n) {
+            $add .= "\texten => " . $n . ",1,agi(" . SYSAGI . ",EmergencyDial,," . $tenant['shortuid'] . ",,,)\n";
+        }
+
+        // Non-emergency service codes use ordinary outbound routes and their restrictions.
+        $q = $this->dbh->prepare("SELECT * FROM route WHERE cluster=? AND active='YES' ORDER BY CASE WHEN pkey='MainOut' THEN 0 ELSE 1 END, pkey");
+        $q->execute([$tenant['shortuid']]);
+        $routes = $q->fetchAll(PDO::FETCH_ASSOC);
+        $services = [];
+        foreach ($routes as $r) {
+            foreach ($trunks as $t) {
+                if (empty($t['cos_map'])) {
+                    continue;
+                }
+                if ($this->isFleetMode()) {
+                    if ((string) $t['pkey'] !== 'Egress') {
+                        continue;
+                    }
+                } elseif (! in_array((string) $t['pkey'], array_map('strval', [
+                    $r['path1'] ?? '', $r['path2'] ?? '', $r['path3'] ?? '', $r['path4'] ?? '',
+                ]), true)) {
+                    continue;
+                }
+                foreach (preg_split('/\s+/', trim((string) $t['cos_map']), -1, PREG_SPLIT_NO_EMPTY) as $code) {
+                    if (! preg_match('/^[0-9*#]{2,6}$/D', $code) || ! preg_match('/[0-9]/', $code)) {
+                        continue;
+                    }
+                    if (in_array($code, $numbers, true) || in_array($code, $existing, true)) {
+                        continue;
+                    }
+                    $existing[] = $code;
+                    $services[] = "\texten => " . $code . ",1,agi(" . SYSAGI . ",OutRoute," . $r['pkey'] . "," . $tenant['shortuid'] . ",,,)\n";
+                }
+            }
+        }
+        if ($services !== []) {
+            $add .= "\n; Non-emergency service codes\n" . implode('', $services);
+        }
+        $parts[$i] = implode("\n", $kept) . $add;
+    }
+    $this->OUT = $before . implode('', $parts);
+
+    return $result;
+}
+
+private function genExtensionsEndpointsBase()
+{
 
     foreach ($this->cluster as $row) {
         if (!$this->clusterRowIsActive($row)) {
@@ -1494,7 +1696,11 @@ private function genExtensionsEndpoints()
         }
 
         if (!empty($row['localarea']) && !empty($row['localdplan'])) {
-            $this->OUT .= "\texten => " . $row['localdplan'] . ",1,GoTo(" . $row['localarea'] . "\${EXTEN},1)\n";
+            if (!empty($row['serving_country'])) {
+                $this->OUT .= "\texten => " . $row['localdplan'] . ",1,agi(" . SYSAGI . ",LocalDial,," . $row['shortuid'] . ",,,)\n";
+            } else {
+                $this->OUT .= "\texten => " . $row['localdplan'] . ",1,GoTo(" . $row['localarea'] . "\${EXTEN},1)\n";
+            }
         }
 /**
  * Placeholder
@@ -1603,6 +1809,19 @@ HERE;
                 }
             }
         }
+        if (!empty($row['serving_country'])) {
+            $explicitPlus = false;
+            foreach ($route as $routerow) {
+                if ($routerow['active'] == "YES" &&
+                    in_array('_+X.', preg_split('/\s+/', trim((string) $routerow['dialplan'])), true)) {
+                    $explicitPlus = true;
+                }
+            }
+            if (!$explicitPlus) {
+                $this->OUT .= "\t; Return calls and forwarded calls to +E.164 numbers\n";
+                $this->OUT .= "\texten => _+X.,1,agi(" . SYSAGI . ",E164Dial,," . $row['shortuid'] . ",,,)\n";
+            }
+        }
     $this->OUT .= <<<HERE
 ;
 ;   Direct trunk seize codes (if any)
@@ -1691,6 +1910,11 @@ HERE;
 
             $this->OUT .= "\n;   Name: " . $qrow['name'] . " - " .$qrow['description']. "\n";
             $this->OUT .= "\texten => " . $qrow['pkey'] . ",1,Answer()\n";
+            if (!empty($row['serving_country'])) {
+                $this->OUT .= "\tsame => n,Set(__PBX3_FWD_TENANT=" . $row['shortuid'] . ")\n";
+                $this->OUT .= "\tsame => n,Set(__PBX3_FWD_EXT=)\n";
+                $this->OUT .= "\tsame => n,Set(__PBX3_FWD_XFER=\${BLINDTRANSFER}|\${ATTENDEDTRANSFER})\n";
+            }
             $OUTstring =  "\texten => " . $qrow['pkey'] . ",n,Queue(";
             $OUTstring .= $qrow['shortuid'];
             $OUTstring .= ',';
@@ -1714,7 +1938,8 @@ HERE;
 // outcome processing... dialable: numeric endpoint, or *{ext} leave-voicemail (legacy PBX).
             $outcome = isset($qrow['outcome']) ? trim((string) $qrow['outcome']) : '';
             if ($outcome !== '' && strcasecmp($outcome, 'None') !== 0
-                && (is_numeric($outcome) || preg_match('/^\*\S+$/', $outcome))) {
+                && (is_numeric($outcome) || preg_match('/^\*\S+$/', $outcome)
+                    || (!empty($row['serving_country']) && preg_match('/^\+[1-9][0-9]{1,14}$/D', $outcome)))) {
                 $this->OUT .= "\texten => " . $qrow['pkey'] . ",n,GoTo(" . $outcome . ",1)\n";
             }
         }
@@ -1877,9 +2102,24 @@ HERE;
 		 */
 		$this->OUT .= "\n[pbx3-pre-dial]\n";
 		$this->OUT .= "\texten => s,1,NoOp(pbx3 pre-dial PAI=\${PBX3_RETURN_AOR} Alert=\${PBX3_ALERT_INFO})\n";
-		$this->OUT .= "\tsame => n,GotoIf(\$[\"\${PBX3_RETURN_AOR}\"=\"\"]?alert)\n";
+		$this->OUT .= "\tsame => n,GotoIf(\$[\"\${PBX3_EDGE_CALL}\"=\"\"]?returnaor)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(remove,X-PBX3-Call)=)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,X-PBX3-Call)=\${PBX3_EDGE_CALL})\n";
+		$this->OUT .= "\tsame => n(returnaor),NoOp()\n";
+		$this->OUT .= "\tsame => n,GotoIf(\$[\"\${PBX3_RETURN_AOR}\"=\"\"]?paid)\n";
 		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(remove,P-Asserted-Identity)=)\n";
 		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,P-Asserted-Identity)=<sip:\${PBX3_RETURN_AOR}>)\n";
+		$this->OUT .= "\tsame => n,Goto(alert)\n";
+		$this->OUT .= "\tsame => n(paid),GotoIf(\$[\"\${PBX3_PAID}\"=\"\"]?incarrier)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(remove,P-Asserted-Identity)=)\n";
+		$this->OUT .= "\tsame => n,Set(PBX3_PAID_HOST=\${PJSIP_PARSE_URI(\${CHANNEL(pjsip,remote_uri)},host)})\n";
+		$this->OUT .= "\tsame => n,GotoIf(\$[\"\${PBX3_PAID_HOST}\"=\"\"]?paidplain)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,P-Asserted-Identity)=<sip:\${PBX3_PAID}@\${PBX3_PAID_HOST}>)\n";
+		$this->OUT .= "\tsame => n,Goto(incarrier)\n";
+		$this->OUT .= "\tsame => n(paidplain),Set(PJSIP_HEADER(add,P-Asserted-Identity)=<sip:\${PBX3_PAID}>)\n";
+		$this->OUT .= "\tsame => n(incarrier),GotoIf(\$[\"\${PBX3_IN_CARRIER}\"=\"\"]?alert)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(remove,X-PBX3-In-Carrier)=)\n";
+		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,X-PBX3-In-Carrier)=\${PBX3_IN_CARRIER})\n";
 		$this->OUT .= "\tsame => n(alert),GotoIf(\$[\"\${PBX3_ALERT_INFO}\"=\"\"]?done)\n";
 		$this->OUT .= "\tsame => n,Set(PJSIP_HEADER(add,Alert-Info)=\${PBX3_ALERT_INFO})\n";
 		$this->OUT .= "\tsame => n(done),Return()\n";
@@ -1896,39 +2136,16 @@ HERE;
 		 */
 		if ($this->isFleetMode()) {
 			$this->OUT .= "\n[SbcDomainRoute]\n";
-			$this->OUT .= "; Carrier +E164 → DID pool (do not treat as site-dial extension)\n";
-			$this->OUT .= "\texten => _+X.,1,Goto(Ingress,\${EXTEN},1)\n";
 			/*
 			 * Digit R-URI only (site-dial / miss→home): exact lengths = allowed
 			 * tenant ext_len (3–5). Same stance as PrefixDial §3.8 — fixed-width
 			 * digits, not open _X. (which also matches digit-leading shortuids
 			 * like 2b9f5s). Shortuid FQDN hairpins therefore never enter SITE_DIAL
 			 * / LepDial / PostDial VM (Queue member Answer-steal, lab 2026-10-29).
-			 * Feature * / # stay on tenant CoS contexts, not here (Q13).
+			 * Phone-originated outbound uses tenant FQDN + digit/+/* userparts;
+			 * lettered shortuids never match those patterns.
 			 */
-			$sbrBody = '';
-			$sbrBody .= "\tsame => n,Set(__PBX3_SITE_DIAL=YES)\n";
-			/*
-			 * SBC: X-PBX3-Pres-Num = presentation digits (Site Group:
-			 * routing_prefix+ext); PAI = return AoR (suid@fqdn).
-			 * Prefer Pres-Num for CALLERID display + digit callback. Do not
-			 * stuff PAI into CALLERID or __PBX3_RETURN_AOR when Pres-Num is
-			 * present — SiteRing would re-add PAI and desks show suid@domain.
-			 * No Pres-Num: fall back to PAI in CLID + RETURN_AOR (Path 1).
-			 */
-			$sbrBody .= "\tsame => n,Set(PBX3_PRES=\${PJSIP_HEADER(read,X-PBX3-Pres-Num)})\n";
-			$sbrBody .= "\tsame => n,Set(PBX3_PAI=\${PJSIP_HEADER(read,P-Asserted-Identity)})\n";
-			$sbrBody .= "\tsame => n,GotoIf(\$[\"\${PBX3_PRES}\"=\"\"]?sbr_no_pres)\n";
-			$sbrBody .= "\tsame => n,Set(CALLERID(num)=\${PBX3_PRES})\n";
-			$sbrBody .= "\tsame => n,Goto(sbr_pres_done)\n";
-			$sbrBody .= "\tsame => n(sbr_no_pres),GotoIf(\$[\"\${PBX3_PAI}\"=\"\"]?sbr_no_pai)\n";
-			$sbrBody .= "\tsame => n,Set(PBX3_PAI_USER=\${PJSIP_PARSE_URI(\${PBX3_PAI},user)})\n";
-			$sbrBody .= "\tsame => n,Set(PBX3_PAI_HOST=\${PJSIP_PARSE_URI(\${PBX3_PAI},host)})\n";
-			$sbrBody .= "\tsame => n,GotoIf(\$[\"\${PBX3_PAI_USER}\"=\"\" | \"\${PBX3_PAI_HOST}\"=\"\"]?sbr_no_pai)\n";
-			$sbrBody .= "\tsame => n,Set(__PBX3_RETURN_AOR=\${PBX3_PAI_USER}@\${PBX3_PAI_HOST})\n";
-			$sbrBody .= "\tsame => n,Set(CALLERID(num)=\${PBX3_PAI_USER}@\${PBX3_PAI_HOST})\n";
-			$sbrBody .= "\tsame => n(sbr_pres_done),NoOp(site-dial CLID \${CALLERID(num)})\n";
-			$sbrBody .= "\tsame => n(sbr_no_pai),Set(PBX3_RURI_HOST=\${PJSIP_PARSE_URI(\${CHANNEL(pjsip,request_uri)},host)})\n";
+			$sbrTenants = [];
 			try {
 				$sql = "SELECT shortuid, fqdn FROM cluster WHERE fqdn IS NOT NULL AND TRIM(fqdn) != '' ORDER BY shortuid";
 				$qRes = $this->dbh->query($sql);
@@ -1949,19 +2166,71 @@ HERE;
 					if ($instanceFqdn !== '' && $fqdn === $instanceFqdn) {
 						continue;
 					}
-					// Escape dots for literal dialplan string compare
-					$sbrBody .= "\tsame => n,GotoIf(\$[\"\${PBX3_RURI_HOST}\"=\"" . $fqdn . "\"]?" . $suid . ",\${EXTEN},1)\n";
+					$sbrTenants[] = [$suid, $fqdn];
 				}
 			} catch (PDOException $e) {
-				// Keep route; fall through to Ingress on empty map
+				$sbrTenants = [];
 			}
+			$sbrHostGotos = '';
+			foreach ($sbrTenants as [$suid, $fqdn]) {
+				// Escape dots for literal dialplan string compare
+				$sbrHostGotos .= "\tsame => n,GotoIf(\$[\"\${PBX3_RURI_HOST}\"=\"" . $fqdn . "\"]?" . $suid . ",\${EXTEN},1)\n";
+			}
+			/*
+			 * SBC: X-PBX3-Pres-Num = presentation digits (Site Group:
+			 * routing_prefix+ext); PAI = return AoR (suid@fqdn).
+			 * Prefer Pres-Num for CALLERID display + digit callback. Do not
+			 * stuff PAI into CALLERID or __PBX3_RETURN_AOR when Pres-Num is
+			 * present — SiteRing would re-add PAI and desks show suid@domain.
+			 * No Pres-Num: fall back to PAI in CLID + RETURN_AOR (Path 1).
+			 */
+			$sbrClid = '';
+			$sbrClid .= "\tsame => n,Set(PBX3_PRES=\${PJSIP_HEADER(read,X-PBX3-Pres-Num)})\n";
+			$sbrClid .= "\tsame => n,Set(PBX3_PAI=\${PJSIP_HEADER(read,P-Asserted-Identity)})\n";
+			$sbrClid .= "\tsame => n,GotoIf(\$[\"\${PBX3_PRES}\"=\"\"]?sbr_no_pres)\n";
+			$sbrClid .= "\tsame => n,Set(CALLERID(num)=\${PBX3_PRES})\n";
+			$sbrClid .= "\tsame => n,Goto(sbr_pres_done)\n";
+			$sbrClid .= "\tsame => n(sbr_no_pres),GotoIf(\$[\"\${PBX3_PAI}\"=\"\"]?sbr_no_pai)\n";
+			$sbrClid .= "\tsame => n,Set(PBX3_PAI_USER=\${PJSIP_PARSE_URI(\${PBX3_PAI},user)})\n";
+			$sbrClid .= "\tsame => n,Set(PBX3_PAI_HOST=\${PJSIP_PARSE_URI(\${PBX3_PAI},host)})\n";
+			$sbrClid .= "\tsame => n,GotoIf(\$[\"\${PBX3_PAI_USER}\"=\"\" | \"\${PBX3_PAI_HOST}\"=\"\"]?sbr_no_pai)\n";
+			$sbrClid .= "\tsame => n,Set(__PBX3_RETURN_AOR=\${PBX3_PAI_USER}@\${PBX3_PAI_HOST})\n";
+			$sbrClid .= "\tsame => n,Set(CALLERID(num)=\${PBX3_PAI_USER}@\${PBX3_PAI_HOST})\n";
+			$sbrClid .= "\tsame => n(sbr_pres_done),NoOp(site-dial CLID \${CALLERID(num)})\n";
+			$sbrClid .= "\tsame => n(sbr_no_pai),Set(PBX3_RURI_HOST=\${PJSIP_PARSE_URI(\${CHANNEL(pjsip,request_uri)},host)})\n";
+
+			$sbrBody = "\tsame => n,Set(__PBX3_SITE_DIAL=YES)\n" . $sbrClid . $sbrHostGotos;
 			$sbrBody .= "\tsame => n,Goto(Ingress,\${EXTEN},1)\n";
+
+			$sbrOutbound = $sbrClid . $sbrHostGotos;
+			$sbrOutbound .= "\tsame => n,Hangup(1)\n";
+
+			// Carrier +E164 → DID pool, unless the phone dialled +E.164 at the tenant FQDN.
+			$this->OUT .= "; +E164: tenant FQDN → tenant return-call; otherwise DID Ingress\n";
+			$this->OUT .= "\texten => _+X.,1,NoOp(SBC plus route \${EXTEN})\n";
+			$this->OUT .= "\tsame => n,Set(PBX3_RURI_HOST=\${PJSIP_PARSE_URI(\${CHANNEL(pjsip,request_uri)},host)})\n";
+			foreach ($sbrTenants as [$suid, $fqdn]) {
+				$this->OUT .= "\tsame => n,GotoIf(\$[\"\${PBX3_RURI_HOST}\"=\"" . $fqdn . "\"]?sbr_plus_tenant)\n";
+			}
+			$this->OUT .= "\tsame => n,Goto(Ingress,\${EXTEN},1)\n";
+			$this->OUT .= "\tsame => n(sbr_plus_tenant),NoOp(SBC tenant plus dial \${EXTEN})\n";
+			$this->OUT .= $sbrOutbound;
 
 			// Fixed-width digit patterns only (ext_len 3–5). Duplicate body — Asterisk
 			// labels are per-extension, so a shared Goto/Gosub would lose EXTEN or labels.
 			foreach (array('XXX', 'XXXX', 'XXXXX') as $pat) {
 				$this->OUT .= "\texten => _" . $pat . ",1,NoOp(SBC domain route \${EXTEN})\n";
 				$this->OUT .= $sbrBody;
+			}
+			// Phone-originated national / IDD / 2-digit emergency / 6-digit and longer service codes.
+			// Asterisk '_XXXXXX.' matches seven or more digits, so six-digit codes need '_XXXXXX'.
+			foreach (array('XX', 'XXXXXX', 'XXXXXX.') as $pat) {
+				$this->OUT .= "\texten => _" . $pat . ",1,NoOp(SBC tenant dial \${EXTEN})\n";
+				$this->OUT .= $sbrOutbound;
+			}
+			foreach (array('*X.', '*X!') as $pat) {
+				$this->OUT .= "\texten => _" . $pat . ",1,NoOp(SBC tenant feature \${EXTEN})\n";
+				$this->OUT .= $sbrOutbound;
 			}
 			$this->OUT .= "\n";
 		}

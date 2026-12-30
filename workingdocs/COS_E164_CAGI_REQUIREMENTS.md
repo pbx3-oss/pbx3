@@ -15,6 +15,7 @@ CoS lived in Asterisk `COS_*` contexts because dialplan pattern matching was che
 | **When** | After trunk `Mangle` to `+E.164`, before `Dial`, in CAGI **`OutVoip`** (covers OutRoute, OutTrunk, and other PSTN Dial through that choke point). |
 | **Match** | Space-separated **`+E.164` prefixes** (e.g. `+1264 +252 +4470`). Prefix match, not regex. |
 | **INTL** | Reserved token **`INTL`**: deny when the `+E.164` country code is not the tenant `cluster.countrycode`. |
+| **INTL display** | The UI must explain international blocking in plain language and show the tenant's country dialing code where known (for example, all numbers outside +44 for the UK or +1 for the US). Create and edit pages provide a **Block all international calls** checkbox; storage remains `INTL`. |
 | **Who** | Calling extension’s **CoS profile**; missing profile → tenant Default. Unresolved local phone → Default profile (queue / follow-me / twin PSTN legs still hit Tenant-wide `HR_*`). |
 | **Clock** | AstDB `{shortuid}/STATE` = `CLOSED` → After-hours lists; else Standard. |
 | **Tenant-wide** | `orideopen` / `orideclosed` still force the rule onto every profile for that side. |

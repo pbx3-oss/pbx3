@@ -52,7 +52,21 @@ CREATE TABLE IF NOT EXISTS globals (
 "voipmax" INTEGER DEFAULT 30,			-- MAX outbound up calls 
 "z_created" datetime,
 "z_updated" datetime,
-"z_updater" TEXT DEFAULT 'system'
+"z_updater" TEXT DEFAULT 'system',
+"serving_country_state" TEXT,
+"serving_country" TEXT,
+"serving_country_config" TEXT
+);
+
+CREATE TABLE IF NOT EXISTS serving_country_audit (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ created_at TEXT NOT NULL,
+ actor TEXT NOT NULL,
+ tenant TEXT,
+ action TEXT NOT NULL,
+ from_country TEXT,
+ to_country TEXT,
+ details TEXT NOT NULL
 );
 
 /* messages table */
@@ -104,6 +118,9 @@ CREATE TABLE IF NOT EXISTS trunks (
     "technology" TEXT,           -- SIP/IAX2/DiD/CLiD/Class
     "transform" TEXT,				-- Outbound transformation mask (habit → wire / carrier face)
     "inbound_transform" TEXT,			-- Solo inbound DID normalize before Ingress (carrier face → +E.164)
+    "send_pai" TEXT,				-- YES sends P-Asserted-Identity to the carrier
+    "identity_policy" TEXT,			-- Optional From/PAID/Diversion overrides for this carrier
+    "cos_map" TEXT,				-- CoS-only exact mappings and non-emergency service codes
     "transport" TEXT DEFAULT 'udp',
     "trunkname" TEXT,				-- freeform trunkname
     "username" TEXT,				-- far end username

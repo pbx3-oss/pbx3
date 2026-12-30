@@ -140,7 +140,7 @@ foreach ($rows as $row) {
 
 $hasHelp = (int) $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='tt_help_core'")->fetchColumn();
 if ($hasHelp > 0) {
-	$pdo->exec("UPDATE tt_help_core SET displayname='Prefixes', htext='Space-separated +E.164 prefixes this rule denies after trunk conversion (for example +4470 +1264). Reserved token INTL denies destinations whose country code is not this tenant’s countrycode. Matching is prefix, not Asterisk _X. patterns.' WHERE pkey='cosdialplan'");
+	$pdo->exec("UPDATE tt_help_core SET displayname='Prefixes', htext='Enter the number prefixes this rule blocks, starting with + and the country dialing code, separated by spaces (for example +4470 +1264). Every number starting with one of these prefixes is blocked. To block all international calls, select Block all international calls. This blocks every external number outside the tenant country dialing code: for example, numbers outside +44 for the United Kingdom and outside +1 for the United States. The United States, Canada, and other countries and territories share +1. The stored value for this option is INTL.' WHERE pkey='cosdialplan'");
 	$pdo->exec("UPDATE tt_help_core SET htext='Stable key for this Class of Service rule. SPA-created rules use the system UID automatically; product seeds may use a stable name (e.g. HR_UK070). Not editable after create.' WHERE pkey='cosname'");
 	$pdo->exec("UPDATE tt_help_core SET htext='Use this field to set your Emergency number (e.g. 911, 999, 112). Class of Service skips deny when the dialled digits match one of these numbers.' WHERE pkey='emergency'");
 }

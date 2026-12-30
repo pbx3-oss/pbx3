@@ -25,6 +25,8 @@
 # genAst + asterisk restart. Override host: PBX3_SBC_EGRESS_HOST or --sbc-egress-host.
 # Failover: PBX3_SBC_EGRESS_FAILOVER_HOST. Skip seed: --skip-egress-seed (unusual).
 # Edge domain/dispatcher cutover on the SBC remains a separate ops step.
+# Country: --country GB|IE|US|CA|FR|DE|NL|CUSTOM (or PBX3_COUNTRY).
+# Custom / overrides: --country-config /path/to/country.json.
 
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -45,7 +47,7 @@ ONBOARD_ENVIRONMENT="${ONBOARD_ENVIRONMENT:-production}"
 ONBOARD_NOTES="${ONBOARD_NOTES:-}"
 
 usage() {
-  sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
   exit "${1:-0}"
 }
 
@@ -63,6 +65,8 @@ while [[ $# -gt 0 ]]; do
     --api-port) ONBOARD_API_PORT=$2; shift 2 ;;
     --fleet-config) FLEET_CONFIG=$2; shift 2 ;;
     --sbc-egress-host) export PBX3_SBC_EGRESS_HOST=$2; shift 2 ;;
+    --country) ONBOARD_COUNTRY=$2; shift 2 ;;
+    --country-config) ONBOARD_COUNTRY_CONFIG=$2; shift 2 ;;
     --git-pull) ONBOARD_GIT_PULL=1; shift ;;
     --smoke-backup) SMOKE_BACKUP=1; shift ;;
     --skip-iam) SKIP_IAM=1; shift ;;
@@ -109,6 +113,14 @@ if [[ "$SKIP_NODE" == "0" || "$SKIP_IAM" == "0" || "$SKIP_CATALOG" == "0" ]]; th
   onboard_discover_globals
 fi
 
+if [[ "$SKIP_NODE" == "0" || "$SKIP_IAM" == "0" || "$SKIP_CATALOG" == "0" ]]; then
+  onboard_country_preflight
+  if [[ "$SKIP_NODE" == "1" && "${ONBOARD_COUNTRY_APPLY:-0}" == "1" ]]; then
+    onboard_log "ERROR: the node needs a serving country; cannot apply it with --skip-node"
+    exit 1
+  fi
+fi
+
 API_BASE_URL="https://${ONBOARD_FQDN}:${ONBOARD_API_PORT}/api"
 
 # --- IAM ---
@@ -140,6 +152,10 @@ else
   onboard_log "step: catalog (skipped)"
 fi
 
+if [[ "$SKIP_NODE" == "0" ]]; then
+  onboard_country_apply
+fi
+
 # --- Node .env + S3 smoke ---
 if [[ "$SKIP_NODE" == "0" ]]; then
   onboard_log "step: node configure"
@@ -153,6 +169,10 @@ if [[ "$SKIP_NODE" == "0" && "${SKIP_EGRESS_SEED:-0}" == "0" ]]; then
   onboard_seed_egress_trunk
 else
   onboard_log "step: fleet Egress seed (skipped)"
+fi
+
+if [[ "$SKIP_NODE" == "0" && "${SKIP_EGRESS_SEED:-0}" == "1" && "${ONBOARD_COUNTRY_APPLY:-0}" == "1" && "$ONBOARD_DRY_RUN" != "1" ]]; then
+  onboard_ssh_write "sudo /opt/pbx3/scripts/genAst.sh && sudo systemctl restart asterisk"
 fi
 
 # --- Verify catalog ---

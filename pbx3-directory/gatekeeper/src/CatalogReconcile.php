@@ -91,6 +91,12 @@ final class CatalogReconcile
                 }
                 SbcSetidGuard::assertLive($to, $live);
 
+                $country = null;
+                if ($kind !== 'dispatcher_label_mismatch' && ! empty($action['shortuid'])) {
+                    $country = TenantCountrySync::fromCatalog(
+                        $this->registrar->getTenantMeta((string) $action['shortuid'])
+                    );
+                }
                 if ($kind === 'dispatcher_label_mismatch') {
                     $instanceId = trim((string) ($action['instance_id'] ?? ''));
                     $label = trim((string) ($action['label'] ?? ''));
@@ -101,14 +107,15 @@ final class CatalogReconcile
                         'synced' => true,
                         'result' => $sbcResult,
                     ];
-                } elseif ($kind === 'missing_fleet_tag' || $kind === 'domain_label_mismatch') {
+                } elseif ($kind === 'missing_fleet_tag' || $kind === 'domain_label_mismatch' || $kind === 'domain_country_mismatch') {
                     $label = isset($action['label']) ? trim((string) $action['label']) : '';
                     $shortuid = isset($action['shortuid']) ? trim((string) $action['shortuid']) : '';
                     $sbcResult = $this->sbc->registerDomain(
                         $domain,
                         $to,
                         $label !== '' ? $label : null,
-                        $shortuid !== '' ? $shortuid : null
+                        $shortuid !== '' ? $shortuid : null,
+                        $country
                     );
                     $projected[] = [
                         ...$action,
@@ -123,7 +130,8 @@ final class CatalogReconcile
                         $domain,
                         $to,
                         $label !== '' ? $label : null,
-                        $shortuid !== '' ? $shortuid : null
+                        $shortuid !== '' ? $shortuid : null,
+                        $country
                     );
                     $projected[] = [
                         ...$action,
@@ -265,6 +273,7 @@ final class CatalogReconcile
                 $kind === 'setid_mismatch'
                 || $kind === 'missing_fleet_tag'
                 || $kind === 'domain_label_mismatch'
+                || $kind === 'domain_country_mismatch'
                 || $kind === 'dispatcher_label_mismatch'
             ) {
                 $to = $drift['expected_setid'] ?? null;
@@ -461,6 +470,9 @@ final class CatalogReconcile
                 'fleet_owned' => $fleetOwned,
                 'label' => $label,
                 'label_known' => $labelKnown,
+                'serving_country' => (string) ($row['serving_country'] ?? ''),
+                'tenant_known' => array_key_exists('tenant_shortuid', $row),
+                'tenant_shortuid' => (string) ($row['tenant_shortuid'] ?? ''),
             ];
         }
 
@@ -606,6 +618,30 @@ final class CatalogReconcile
                         : "SBC domain {$domain} label \"{$actualLabel}\" ≠ catalog \"{$expectedLabel}\"",
                 ];
                 continue;
+            }
+
+            $expectedCountry = TenantCountrySync::fromCatalog($tenant);
+            if ($expectedCountry !== null) {
+                $actualCountry = $sbcByDomain[$domainKey]['serving_country'];
+                $tenantMissing = $sbcByDomain[$domainKey]['tenant_known']
+                    && $sbcByDomain[$domainKey]['tenant_shortuid'] !== $shortuid;
+                if ($actualCountry !== $expectedCountry || $tenantMissing) {
+                    $drifts[] = [
+                        'kind' => 'domain_country_mismatch',
+                        'severity' => 'error',
+                        'shortuid' => $shortuid !== '' ? $shortuid : null,
+                        'label' => $label !== '' ? $label : null,
+                        'domain' => $domain,
+                        'instance_id' => $instanceId,
+                        'expected_setid' => $expectedSetid,
+                        'actual_setid' => $actualSetid,
+                        'serving_country' => $expectedCountry,
+                        'detail' => $tenantMissing && $actualCountry === $expectedCountry
+                            ? "SBC domain {$domain} does not identify tenant {$shortuid}"
+                            : "SBC domain {$domain} country is ".($actualCountry !== '' ? $actualCountry : 'missing')."; catalog expects {$expectedCountry}",
+                    ];
+                    continue;
+                }
             }
 
             $matched++;

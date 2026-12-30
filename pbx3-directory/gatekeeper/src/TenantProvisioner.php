@@ -112,6 +112,21 @@ final class TenantProvisioner
             $req['description']
         );
 
+        if ($req['resume']) {
+            $country = TenantCountrySync::readNode(
+                $this->http,
+                $this->fleetToken,
+                $apiBase,
+                $shortuid,
+                $req['instance_id']
+            );
+        } else {
+            $country = TenantCountrySync::fromCatalog($nodeTenant);
+        }
+        if ($country !== null) {
+            $catalogRecord['serving_country'] = $country;
+        }
+
         try {
             $meta = $this->registrar->registerTenant($catalogRecord);
             $stages['catalog'] = 'ok';
@@ -142,7 +157,8 @@ final class TenantProvisioner
                 $fqdn,
                 $setid,
                 $label !== '' ? $label : null,
-                $shortuid
+                $shortuid,
+                TenantCountrySync::fromCatalog($meta)
             );
             $stages['sbc'] = 'ok';
 
@@ -212,8 +228,8 @@ final class TenantProvisioner
         $clusterclid = null;
         if (array_key_exists('clusterclid', $body) && $body['clusterclid'] !== null) {
             $clusterclid = trim((string) $body['clusterclid']);
-            if ($clusterclid !== '' && ! preg_match('/^\d*$/', $clusterclid)) {
-                throw new \InvalidArgumentException('clusterclid must be digits only', 422);
+            if ($clusterclid !== '' && ! preg_match('/^\+?\d*$/', $clusterclid)) {
+                throw new \InvalidArgumentException('clusterclid must be +E.164 or digits only', 422);
             }
         }
         $localarea = null;

@@ -355,13 +355,82 @@ final class TenantMoveRunner
             throw new \RuntimeException('Node preflight failed: source_ok='.json_encode($src['ok'] ?? false).' dest_ok='.json_encode($dst['ok'] ?? false));
         }
 
+        $shortuid = (string) ($job['tenant_shortuid'] ?? '');
+        $meta = $shortuid !== '' ? $this->registrar->getTenantMeta($shortuid) : [];
+        $catalogCountry = TenantCountrySync::fromCatalog($meta);
+        try {
+            $sourceCountry = $this->nodeGet(
+                (string) $job['source_api_base_url'],
+                '/fleet/tenants/'.rawurlencode($shortuid).'/serving-country?include_portability=1'
+            );
+        } catch (\RuntimeException $e) {
+            if ($e->getCode() !== 404) {
+                throw $e;
+            }
+            $sourceCountry = ['serving_country' => null];
+        }
+        $country = TenantCountrySync::fromCatalog($sourceCountry);
+        $sbcBody = [
+            'tenant_domain' => $job['tenant_fqdn'] ?? null,
+            'dest_dispatcher_setid' => (int) ($job['dest_sbc_dispatcher_setid'] ?? 0),
+        ];
+        if ($country !== null) {
+            if (strtolower((string) ($sourceCountry['shortuid'] ?? '')) !== strtolower($shortuid)
+                || (string) ($sourceCountry['instance_id'] ?? '') !== (string) $job['source_instance_id']) {
+                throw new \RuntimeException('Source node returned country data for a different tenant or instance', 409);
+            }
+            if ($catalogCountry !== $country) {
+                throw new \RuntimeException(
+                    "Tenant {$shortuid} country {$country} is not synchronized with the fleet catalog. Synchronize the tenant country before moving it.",
+                    409
+                );
+            }
+            $portable = $sourceCountry['portability'] ?? null;
+            if (! is_array($portable)) {
+                throw new \RuntimeException('Update the source instance before moving a tenant with a serving country', 409);
+            }
+            try {
+                $destination = $this->nodePost((string) $job['dest_api_base_url'], '/fleet/serving-country/preflight', [
+                    'portability' => $portable,
+                    'tenant' => ['shortuid' => $shortuid, 'pkey' => (string) ($meta['pkey'] ?? '')],
+                ]);
+            } catch (\RuntimeException $e) {
+                if ($e->getCode() === 404) {
+                    throw new \RuntimeException("Update the destination instance before moving a tenant serving {$country}", 409, $e);
+                }
+                throw $e;
+            }
+            if (empty($destination['ok'])) {
+                throw new \RuntimeException(
+                    "Destination does not support serving country {$country}: ".implode(' ', (array) ($destination['errors'] ?? [])),
+                    409
+                );
+            }
+            if ($this->sbcApiBase === '' || empty($job['tenant_fqdn']) || empty($job['dest_sbc_dispatcher_setid'])) {
+                throw new \RuntimeException("SBC preflight is required to check carriers for serving country {$country}", 409);
+            }
+            $dialCode = (string) ($portable['dial_code'] ?? '');
+            $sbcBody['serving_country'] = $country;
+            $sbcBody['dial_code'] = $dialCode;
+            $job['serving_country'] = $country;
+            $job['country_preflight'] = [
+                'serving_country' => $country,
+                'warnings' => array_values((array) ($destination['warnings'] ?? [])),
+            ];
+        } elseif ($catalogCountry !== null) {
+            throw new \RuntimeException(
+                "Catalog records {$catalogCountry} for tenant {$shortuid}, but its source node returned no serving country",
+                409
+            );
+        }
+
         if ($this->sbcApiBase !== '' && ! empty($job['tenant_fqdn']) && ! empty($job['dest_sbc_dispatcher_setid'])) {
-            $sbc = $this->sbcPost('/fleet/preflight', [
-                'tenant_domain' => $job['tenant_fqdn'],
-                'dest_dispatcher_setid' => (int) $job['dest_sbc_dispatcher_setid'],
-            ]);
+            $sbc = $this->sbcPost('/fleet/preflight', $sbcBody);
             if (empty($sbc['ok'])) {
                 throw new \RuntimeException('SBC preflight failed: '.json_encode($sbc));
+            }
+            if ($country !== null && ($sbc['serving_country'] ?? null) !== $country) {
+                throw new \RuntimeException('SBC did not confirm carrier support for serving country '.$country.'; update the SBC adapter', 409);
             }
             if (isset($sbc['current_setid'])) {
                 $job['previous_sbc_dispatcher_setid'] = (int) $sbc['current_setid'];
@@ -386,11 +455,18 @@ final class TenantMoveRunner
             'key' => $key,
             'expires_in' => 1800,
         ]);
-        $this->nodePost((string) $job['source_api_base_url'], '/fleet/tenants/'.rawurlencode($shortuid).'/export', [
+        $exported = $this->nodePost((string) $job['source_api_base_url'], '/fleet/tenants/'.rawurlencode($shortuid).'/export', [
             'presigned_put_url' => $presign['url'],
             'include_recordings' => (bool) ($job['options']['include_recordings'] ?? false),
         ]);
         $job['staging']['export_zip_key'] = $key;
+        if (is_array($exported['manifest'] ?? null)) {
+            $exportedCountry = $exported['manifest']['serving_country']['country'] ?? null;
+            if (($exportedCountry ?: null) !== (($job['serving_country'] ?? null) ?: null)) {
+                $this->jobs->writePublic($job);
+                throw new \RuntimeException('Tenant serving country changed after move preflight. Abort this move and start a new one.', 409);
+            }
+        }
 
         return $job;
     }
@@ -443,10 +519,31 @@ final class TenantMoveRunner
         if ($domain === '' || $destSet < 1) {
             throw new \RuntimeException('tenant_fqdn and dest_sbc_dispatcher_setid required for cutover');
         }
-        $result = $this->sbcPost('/fleet/repoint', [
+        $repoint = [
             'tenant_domain' => $domain,
             'dest_dispatcher_setid' => $destSet,
-        ]);
+        ];
+        if (! empty($job['serving_country'])) {
+            $shortuid = (string) $job['tenant_shortuid'];
+            $country = (string) $job['serving_country'];
+            $dest = TenantCountrySync::readNode(
+                $this->http,
+                $this->fleetToken,
+                (string) $job['dest_api_base_url'],
+                $shortuid,
+                (string) $job['dest_instance_id']
+            );
+            $catalog = TenantCountrySync::fromCatalog($this->registrar->getTenantMeta($shortuid));
+            if ($dest !== $country || $catalog !== $country) {
+                throw new \RuntimeException('Tenant serving country changed during the move; cutover stopped.', 409);
+            }
+            $repoint['serving_country'] = $country;
+            $repoint['tenant_shortuid'] = $shortuid;
+        }
+        $result = $this->sbcPost('/fleet/repoint', $repoint);
+        if (! empty($job['serving_country']) && ($result['serving_country'] ?? null) !== $job['serving_country']) {
+            throw new \RuntimeException('SBC did not confirm the tenant serving country at cutover', 502);
+        }
         if (isset($result['previous_setid'])) {
             $job['previous_sbc_dispatcher_setid'] = (int) $result['previous_setid'];
         }
