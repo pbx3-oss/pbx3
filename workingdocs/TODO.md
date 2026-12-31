@@ -1,6 +1,6 @@
 # PBX3 ToDo list
 
-**Last updated:** 2026-12-31 (SPA reception login lock; 0ag GB inbound CLI re-check; floor **pbx3 0.0.7-1** / **CAGI 1.0.1-1**)
+**Last updated:** 2026-12-31 (SPA review slice then reception login; reception lock on `main`)
 **Branch:** Product **`main`** (feature branch + PR only). Private session state: **`~/GiT/pbx3-ops`**. Cloud SPA: **https://app.pbx3.com** (prefer Pages over Vite for multi-PBX hop).
 
 **New session:** suggested “what next?” + open items named in handoff Resume. Closed ledger: **`archive/TODO_DONE_LOG.md`**.
@@ -9,6 +9,7 @@
 
 0af. **CoS after +E.164 (CAGI deny)** — on **`main`**. Lock: **`COS_E164_CAGI_REQUIREMENTS.md`**. Deny in CAGI OutVoip after Mangle; phones stay on tenant context; seeds are `+` prefixes / `INTL`. Item **8** non-`+E.164` handling (`trunks.cos_map`) landed with **0ag**. Floor pair: CAGI **1.0.1-1** then pbx3 **0.0.7-1**. Homes stay on the previous floor until an operator apt-installs.  
 0ag. **Serving-locale numbering plan** — on **`main`** (cagi **#6**, pbx3 **#51**, api **#20**, spa **#46**, docs **#10**, SBC **#1**, SBC admin **#1**). Lock: **`SERVING_LOCALE_DISCUSSION_TODO.md`**. Items **1–13** locked. Phase 1 item **8** landed with this set. Item **14** default identity recipe and per-carrier From / PAID / Diversion are on `main`. Tenant CLID accepts **+E.164** as well as national digits. SPA treats a missing serving-country API as legacy; a pre-serving-country API still rejects a `+E.164` tenant CLID Save until that instance API is upgraded. **`app.pbx3.com`** is spa `main`. **Lab (2026-12-30):** fleet GB inbound CLI re-check green after the SBC tenant-country roll — Brindley national From `01993850261` rewritten to `+441993850261`; callback used stored `+E.164`. **Left:** withheld presentation; non-GB tenant; fleet country change and tenant move still need a matching carrier and a second home; remaining item **14** real-carrier checks wait until those carriers are sourced. Migrated `ipphone.abstimeout=1440` is leftover data; the product default remains 14400. Floor PRs: CAGI **1.0.1-1**, pbx3 **0.0.7-1**.
+SPA. **If SPA coding is next:** session-cache / schema fail-closed / lint+CI slice first, then **SPA reception login** rewrite. Lock: **`SPA_RECEPTION_LOGIN_REQUIREMENTS.md`**. Remaining SPA hygiene after the new login screen.
 0ah. **First-run setup panel** — separate scoping topic for novice Linux users. **`FIRST_RUN_SETUP_PANEL.md`**. Not scoped or scheduled.
 0ae. **SPA visual design pass** — on **`main`** (spa **#40**, api **#14**, pbx3 **#46**, docs **#7**). Locks: **`pbx3spa/workingdocs/PANEL_PATTERN.md`** (FormSelect height, primary blue, system UI font, monospace for datablocks only, Save vs Commit cue). Extension provision recovery is **Once** + **Save** (Reset to Once removed). Spec: **`PROVISIONING_SERVER_REQUIREMENTS.md`**. Timezone dual help stays as-is. **Left:** live inspect Fleet FormSelect and the tenant switcher (no Gatekeeper on solo; switcher is non-admin only). Prefer **https://app.pbx3.com** for Fleet.  
 0t. **OSS bug reporting — email fallback** — create a dedicated bug-report mailbox (operator). Default path remains **GitHub Issues** on **`pbx3-oss/*`** (account required); email = side door for people without GitHub / private detail. Then wire into README / CONTRIBUTING / SECURITY as appropriate. See **#39**.  
@@ -175,11 +176,13 @@
 
 - [ ] **SPA visual design pass (#0ae — on `main` 2026-12-25):** Spa **#40**, api **#14**, pbx3 **#46**, docs **#7**. Locks: **`pbx3spa/workingdocs/PANEL_PATTERN.md`**. Save vs Commit cue shipped. Timezone dual help stays as-is. **Left:** live inspect Fleet FormSelect and the tenant switcher.
 
-- [ ] **SPA reception login (locked 2026-12-30, not scheduled):** One login screen; private catalog; tenant admin types fleet + tenant URL; Gatekeeper point lookup. Gatekeeper down may block tenant login; instance URL still works. Spec: **`SPA_RECEPTION_LOGIN_REQUIREMENTS.md`**.
+- [ ] **SPA session caches and schema fail-closed (review 2026-12-31, not scheduled):** Help and schema module caches must not survive logout; schema fetch must fail closed. Land lint/format and a test job before large SPA refactors. Do this before the reception login rewrite.
+
+- [ ] **SPA reception login (locked 2026-12-30, not scheduled):** One login screen; private catalog; tenant admin types fleet + tenant URL; Gatekeeper point lookup. Gatekeeper down may block tenant login; instance URL still works. Spec: **`SPA_RECEPTION_LOGIN_REQUIREMENTS.md`**. Rewrite after the session-cache slice.
 
 - [ ] **SPA dark mode (parked 2026-12-25):** Stay light-only for now. If scheduled, do it last, after screen design is settled. Estimate then: about 9–13 days. SBC Filament is a separate surface.
 
-- [ ] **SPA hygiene (deferred — after S8 / R1 / core panels):** Route lazy-loading + shared list/detail patterns later.
+- [ ] **SPA hygiene (deferred — after S8 / R1 / core panels):** Route lazy-loading + shared list/detail patterns later, after the reception login rewrite.
 
 - [ ] **Customer migrate routines (revisit, low priority — end of list):** Normalize/repair remains in pbx3; ETL is private under Aelintra. other-PBX migrate separate later.
 
