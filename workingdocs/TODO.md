@@ -1,6 +1,6 @@
 # PBX3 ToDo list
 
-**Last updated:** 2026-12-30 (0aa Fail2ban closed; floor **pbx3 0.0.7-1** / **CAGI 1.0.1-1**)
+**Last updated:** 2026-12-30 (SPA reception login locked; floor **pbx3 0.0.7-1** / **CAGI 1.0.1-1**)
 **Branch:** Product **`main`** (feature branch + PR only). Private session state: **`~/GiT/pbx3-ops`**. Cloud SPA: **https://app.pbx3.com** (prefer Pages over Vite for multi-PBX hop).
 
 **New session:** suggested “what next?” + open items named in handoff Resume. Closed ledger: **`archive/TODO_DONE_LOG.md`**.
@@ -174,6 +174,8 @@
 - [ ] **Solo SIP hostname inspect (#0ac — locked 2026-12-23, not scheduled):** Silent-drop UDP **5060** on solo when the packet does not name our FQDN (carrier host pass). Firewall switch default Off. After basic system functions are stabilised. Spec: **`SOLO_SIP_HOSTNAME_INSPECT_REQUIREMENTS.md`**.
 
 - [ ] **SPA visual design pass (#0ae — on `main` 2026-12-25):** Spa **#40**, api **#14**, pbx3 **#46**, docs **#7**. Locks: **`pbx3spa/workingdocs/PANEL_PATTERN.md`**. Save vs Commit cue shipped. Timezone dual help stays as-is. **Left:** live inspect Fleet FormSelect and the tenant switcher.
+
+- [ ] **SPA reception login (locked 2026-12-30, not scheduled):** One login screen; private catalog; tenant admin types fleet + tenant URL; Gatekeeper point lookup. Gatekeeper down may block tenant login; instance URL still works. Spec: **`SPA_RECEPTION_LOGIN_REQUIREMENTS.md`**.
 
 - [ ] **SPA dark mode (parked 2026-12-25):** Stay light-only for now. If scheduled, do it last, after screen design is settled. Estimate then: about 9–13 days. SBC Filament is a separate surface.
 
