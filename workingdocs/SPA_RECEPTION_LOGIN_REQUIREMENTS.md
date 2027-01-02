@@ -1,6 +1,7 @@
 # SPA reception login — requirements
 
 **Status:** **Locked 2026-12-30.** Not scheduled.  
+**Workplan:** **`SPA_RECEPTION_LOGIN_WORKPLAN.md`** (locked 2027-01-01).
 **Supersedes:** public catalog picker before login; three-door chooser as the fleet front door; **`pbx3spa/workingdocs/INSTANCE_USER_PRIVILEGES_REQUIREMENTS.md`** § *Settled direction (2026-07-23)* (“customer login must not depend on Gatekeeper”).  
 **Does not change:** Rule **1** / **11** (calls without directory); Rule **3** break-glass node URL; Rule **4** Sanctum on the node; Rule **6** solo; Rule **10** fleet ≠ instance tokens; SPA on **`https://app.pbx3.com`**.
 
@@ -151,10 +152,6 @@ Do not merge fleets into one world index.
 
 ---
 
-## 12. Implement later (when scheduled)
+## 12. Implement
 
-1. Gatekeeper: unauthenticated **point** tenant-home; authenticated instance list for fleet sessions; private bucket read.  
-2. SPA: one reception screen; classify Target; Fleet field for tenant; stop loading public catalog on chooser.  
-3. Turn off anonymous `catalog/*` on production buckets.  
-4. MkDocs sign-in / solo / cannot-log-in.  
-5. Lab soak: tenant move still logs in with same fleet + tenant URL; Gatekeeper down → instance URL still works.
+Build order, tests, and repos: **`SPA_RECEPTION_LOGIN_WORKPLAN.md`**.
